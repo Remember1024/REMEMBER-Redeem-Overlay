@@ -518,7 +518,7 @@
     if (cardBorderTextInput) cardBorderTextInput.value = currentUser.cardBorderText || '';
     if (cardBorderTextBloomToggle) cardBorderTextBloomToggle.checked = currentUser.cardBorderTextBloom !== false;
     if (cardBorderTextColorPicker) cardBorderTextColorPicker.value = currentUser.cardBorderTextColor || currentUser.cardBorderColor || '#c4b5fd';
-    if (cardBorderBloomToggle) cardBorderBloomToggle.checked = Boolean(currentUser.cardBorderBloom);
+    if (cardBorderBloomToggle) cardBorderBloomToggle.checked = isBorderOn && Boolean(currentUser.cardBorderBloom);
 
     const isBloomOn = currentUser.bloomEnabled !== false && currentUser.cardGlowColor !== 'transparent';
     if (bloomToggle) bloomToggle.checked = isBloomOn;
@@ -668,6 +668,7 @@
       const color = chip.getAttribute('data-color');
       if (color === 'transparent') {
         if (borderToggle) borderToggle.checked = false;
+        if (cardBorderBloomToggle) cardBorderBloomToggle.checked = false;
       } else {
         if (borderToggle) borderToggle.checked = true;
         if (cardBorderColorPicker) cardBorderColorPicker.value = color;
@@ -719,7 +720,14 @@
 
   if (cardBgColorPicker) cardBgColorPicker.addEventListener('input', () => onCustomCardStyleChange(250));
   if (cardBgOpacitySelect) cardBgOpacitySelect.addEventListener('input', () => onCustomCardStyleChange(200));
-  if (borderToggle) borderToggle.addEventListener('change', () => onCustomCardStyleChange(0));
+  if (borderToggle) {
+    borderToggle.addEventListener('change', () => {
+      if (!borderToggle.checked && cardBorderBloomToggle) {
+        cardBorderBloomToggle.checked = false;
+      }
+      onCustomCardStyleChange(0);
+    });
+  }
   if (cardBorderColorPicker) {
     cardBorderColorPicker.addEventListener('input', () => {
       if (borderToggle) borderToggle.checked = true;
@@ -740,7 +748,7 @@
   }
   if (cardBorderBloomToggle) {
     cardBorderBloomToggle.addEventListener('change', () => {
-      if (borderToggle) borderToggle.checked = true;
+      if (borderToggle) borderToggle.checked = cardBorderBloomToggle.checked;
       updateLivePreview();
       scheduleAutoSave(0);
     });
@@ -1349,8 +1357,8 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userName: 'สมชายสายเปย์',
-          displayName: 'สมชายสายเปย์',
+          userName: 'itsmeflos01',
+          displayName: 'itsmeflos01',
           rewardTitle: sampleReward,
         }),
       });
