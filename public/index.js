@@ -748,7 +748,7 @@
   }
   if (cardBorderBloomToggle) {
     cardBorderBloomToggle.addEventListener('change', () => {
-      if (borderToggle) borderToggle.checked = cardBorderBloomToggle.checked;
+      if (cardBorderBloomToggle.checked && borderToggle) borderToggle.checked = true;
       updateLivePreview();
       scheduleAutoSave(0);
     });
