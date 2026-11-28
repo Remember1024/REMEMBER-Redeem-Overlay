@@ -105,6 +105,13 @@ try { db.exec("ALTER TABLE users ADD COLUMN card_shadow_color TEXT DEFAULT '#000
 try { db.exec("ALTER TABLE users ADD COLUMN reward_prefix TEXT DEFAULT '#';"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN reward_text_mode TEXT DEFAULT 'twitch';"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN custom_reward_text TEXT DEFAULT '👑 1ST REDEEMER';"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN card_border_text TEXT DEFAULT '';"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN card_border_text_gap INTEGER DEFAULT 16;"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN card_border_text_bloom INTEGER DEFAULT 1;"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN card_border_text_color TEXT DEFAULT '#c4b5fd';"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN card_border_bloom INTEGER DEFAULT 0;"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN custom_sound_data TEXT DEFAULT '';"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN sound_volume REAL DEFAULT 0.7;"); } catch {}
 
 // Safe migration: Reset untouched legacy default whitelist to empty ([]) so all rewards are allowed by default
 try {
@@ -219,6 +226,13 @@ export const userRepo = {
     rewardPrefix,
     rewardTextMode,
     customRewardText,
+    cardBorderText,
+    cardBorderTextGap,
+    cardBorderTextBloom,
+    cardBorderTextColor,
+    cardBorderBloom,
+    customSoundData,
+    soundVolume,
   }) {
     const now = new Date().toISOString();
     const cleanWords = Array.isArray(whitelistWords) 
@@ -257,6 +271,13 @@ export const userRepo = {
         reward_prefix = COALESCE(?, reward_prefix),
         reward_text_mode = COALESCE(?, reward_text_mode),
         custom_reward_text = COALESCE(?, custom_reward_text),
+        card_border_text = COALESCE(?, card_border_text),
+        card_border_text_gap = COALESCE(?, card_border_text_gap),
+        card_border_text_bloom = COALESCE(?, card_border_text_bloom),
+        card_border_text_color = COALESCE(?, card_border_text_color),
+        card_border_bloom = COALESCE(?, card_border_bloom),
+        custom_sound_data = COALESCE(?, custom_sound_data),
+        sound_volume = COALESCE(?, sound_volume),
         updated_at = ?
       WHERE id = ?
     `);
@@ -292,6 +313,13 @@ export const userRepo = {
       rewardPrefix !== undefined ? String(rewardPrefix) : null,
       rewardTextMode !== undefined ? String(rewardTextMode).trim() : null,
       customRewardText !== undefined ? String(customRewardText).trim() : (badgeText !== undefined ? String(badgeText).trim() : null),
+      cardBorderText !== undefined ? String(cardBorderText).trim() : null,
+      cardBorderTextGap !== undefined ? Number(cardBorderTextGap) : null,
+      cardBorderTextBloom !== undefined ? (cardBorderTextBloom ? 1 : 0) : null,
+      cardBorderTextColor !== undefined ? String(cardBorderTextColor).trim() : null,
+      cardBorderBloom !== undefined ? (cardBorderBloom ? 1 : 0) : null,
+      customSoundData !== undefined ? String(customSoundData) : null,
+      soundVolume !== undefined ? Number(soundVolume) : null,
       now,
       userId
     );

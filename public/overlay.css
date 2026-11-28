@@ -19,8 +19,9 @@ body {
   position: absolute;
   top: 24px;
   left: 24px;
-  width: auto;
-  max-width: calc(100% - 48px);
+  right: 24px;
+  display: flex;
+  justify-content: center;
   pointer-events: none;
 }
 
@@ -29,9 +30,11 @@ body {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   font-family: var(--overlay-font, 'Kanit'), -apple-system, sans-serif;
   transform: scale(var(--overlay-scale, 1.0));
-  transform-origin: top left;
+  transform-origin: top center;
   background: var(--card-bg, linear-gradient(135deg, rgba(28, 16, 48, 0.94) 0%, rgba(18, 10, 32, 0.98) 100%));
   border: 1px solid var(--card-border, rgba(196, 181, 253, 0.28));
   border-radius: var(--card-radius, 16px);
@@ -56,6 +59,85 @@ body {
 .redeem-card.no-border {
   border-color: transparent !important;
   border-width: 0 !important;
+}
+
+/* Card Border Custom Text Frame */
+.redeem-card.has-border-text {
+  padding: 18px 30px;
+}
+
+.card-border-text-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.redeem-card.has-border-text .card-border-text-frame {
+  display: block;
+}
+
+.redeem-card.has-border-text.has-border-text-bloom .border-text-edge {
+  opacity: 0.96;
+  text-shadow:
+    0 0 6px var(--card-border-text-color, rgba(196, 181, 253, 0.85)),
+    0 0 14px var(--card-border-text-color, rgba(196, 181, 253, 0.65));
+}
+
+.border-text-edge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: calc(0.56rem * var(--overlay-scale, 1.0));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: var(--card-border-text-color, rgba(196, 181, 253, 0.85));
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  user-select: none;
+}
+
+.border-text-item {
+  flex-shrink: 0;
+}
+
+.border-text-top {
+  top: 4px;
+  left: 14px;
+  right: 14px;
+  text-align: center;
+}
+
+.border-text-bottom {
+  bottom: 4px;
+  left: 14px;
+  right: 14px;
+  text-align: center;
+}
+
+.border-text-left {
+  top: 14px;
+  bottom: 14px;
+  left: 4px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+}
+
+.border-text-right {
+  top: 14px;
+  bottom: 14px;
+  right: 4px;
+  writing-mode: vertical-rl;
+  text-align: center;
 }
 
 /* Text border (stroke) outline */
@@ -102,8 +184,19 @@ body {
 }
 
 /* Both Bloom & Shadow transparent / disabled */
-.redeem-card.no-shadow.no-bloom {
+.redeem-card.no-shadow.no-bloom:not(.has-border-bloom) {
   box-shadow: none !important;
+}
+
+/* Card Border Bloom */
+.redeem-card.has-border-bloom:not(.no-border) {
+  border-color: var(--card-border-bloom-color, rgba(196, 181, 253, 0.9)) !important;
+  box-shadow:
+    var(--card-shadow, 0 10px 30px -5px rgba(0, 0, 0, 0.6)),
+    var(--card-glow-shadow, 0 0 25px -2px var(--card-glow, rgba(167, 139, 250, 0.28))),
+    var(--card-inset, inset 0 1px 0 rgba(255, 255, 255, 0.15)),
+    0 0 14px var(--card-border-bloom-glow, rgba(196, 181, 253, 0.75)),
+    inset 0 0 8px var(--card-border-bloom-inset, rgba(196, 181, 253, 0.4));
 }
 
 /* Background transparent (0% opacity) */

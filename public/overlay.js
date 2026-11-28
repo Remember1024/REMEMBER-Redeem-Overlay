@@ -72,19 +72,20 @@
   const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get('token');
 
-  function playChime() {
+  function playDefaultChime(volume = 0.7) {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
+      const peakGain = Math.max(0.001, 0.16 * volume);
 
       osc.type = 'sine';
       osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
       osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
 
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.setValueAtTime(peakGain, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
 
       osc.connect(gain);
@@ -93,6 +94,20 @@
       osc.start();
       osc.stop(ctx.currentTime + 0.6);
     } catch {}
+  }
+
+  function playChime() {
+    const rawVol = Number(currentUser.soundVolume);
+    const volume = Number.isFinite(rawVol) ? Math.min(1, Math.max(0, rawVol)) : 0.7;
+    if (currentUser.customSoundData) {
+      try {
+        const audio = new Audio(currentUser.customSoundData);
+        audio.volume = volume;
+        audio.play().catch(() => playDefaultChime(volume));
+        return;
+      } catch {}
+    }
+    playDefaultChime(volume);
   }
 
   function startHeartbeat() {
@@ -243,9 +258,53 @@
     }
   }
 
+  const MICROSOFT_FONTS = new Set([
+    'Segoe UI', 'Tahoma', 'Leelawadee UI', 'Cordia New', 'Angsana New',
+    'Browallia New', 'DilleniaUPC', 'EucrosiaUPC', 'FreesiaUPC', 'IrisUPC',
+    'JasmineUPC', 'KodchiangUPC', 'LilyUPC', 'Consolas', 'Cascadia Code',
+    'Calibri', 'Cambria', 'Candara', 'Corbel', 'Verdana', 'Trebuchet MS',
+    'Arial', 'Impact', 'Georgia', 'Times New Roman', 'Comic Sans MS',
+  ]);
+  const loadedGoogleFonts = new Set();
+
+  function formatCssFontFamily(fontName) {
+    if (!fontName) return "'Kanit'";
+    return /\s/.test(fontName) ? `"${fontName.replace(/"/g, '')}"` : fontName;
+  }
+
+  function ensureFontLoaded(fontName) {
+    const clean = (fontName || '').trim();
+    if (!clean || MICROSOFT_FONTS.has(clean) || loadedGoogleFonts.has(clean)) return;
+    loadedGoogleFonts.add(clean);
+    const familyParam = encodeURIComponent(clean).replace(/%20/g, '+');
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${familyParam}:wght@300;400;500;600;700;800&display=swap`;
+    document.head.appendChild(link);
+  }
+
+  function renderBorderTextEdges(text) {
+    const fillEdge = (el, count) => {
+      if (!el) return;
+      el.innerHTML = '';
+      for (let i = 0; i < count; i += 1) {
+        const span = document.createElement('span');
+        span.className = 'border-text-item';
+        span.textContent = text;
+        el.appendChild(span);
+      }
+    };
+    fillEdge(cardElement.querySelector('.border-text-top'), 14);
+    fillEdge(cardElement.querySelector('.border-text-bottom'), 14);
+    fillEdge(cardElement.querySelector('.border-text-left'), 4);
+    fillEdge(cardElement.querySelector('.border-text-right'), 4);
+  }
+
   function applyCustomStyles() {
     applyTheme(currentUser.cardTheme);
-    cardElement.style.setProperty('--overlay-font', currentUser.fontFamily || 'Kanit');
+    const fontName = currentUser.fontFamily || 'Kanit';
+    ensureFontLoaded(fontName);
+    cardElement.style.setProperty('--overlay-font', formatCssFontFamily(fontName));
     cardElement.style.setProperty('--overlay-scale', currentUser.fontSizeScale || 1.0);
 
     const atColor = currentUser.atColor || currentUser.badgeColor || '#fbbf24';
@@ -297,6 +356,18 @@
     const isBloomEnabled = currentUser.bloomEnabled !== false && glowColor !== 'transparent';
     const isShadowEnabled = currentUser.shadowEnabled !== false && shadowColor !== 'transparent';
 
+    const borderText = (currentUser.cardBorderText || '').trim();
+    const hasBorderText = Boolean(borderText);
+    const isBorderTextBloom = currentUser.cardBorderTextBloom !== false;
+    cardElement.classList.toggle('has-border-text', hasBorderText);
+    cardElement.classList.toggle('has-border-text-bloom', hasBorderText && isBorderTextBloom);
+    if (hasBorderText) {
+      const rawBorderTextColor = currentUser.cardBorderTextColor || borderColor;
+      const effectiveColor = rawBorderTextColor && rawBorderTextColor !== 'transparent' ? rawBorderTextColor : '#c4b5fd';
+      cardElement.style.setProperty('--card-border-text-color', effectiveColor);
+      renderBorderTextEdges(borderText);
+    }
+
     if (bgOpacity === 0) {
       cardElement.style.setProperty('--card-bg', 'transparent');
       cardElement.classList.add('transparent-bg');
@@ -317,6 +388,18 @@
     } else {
       cardElement.classList.add('no-border');
       cardElement.style.setProperty('--card-border', 'transparent');
+    }
+
+    const isCardBorderBloom = Boolean(currentUser.cardBorderBloom) && isBorderEnabled && borderColor !== 'transparent';
+    cardElement.classList.toggle('has-border-bloom', isCardBorderBloom);
+    if (isCardBorderBloom) {
+      cardElement.style.setProperty('--card-border-bloom-color', hexToRgba(borderColor, 0.9));
+      cardElement.style.setProperty('--card-border-bloom-glow', hexToRgba(borderColor, 0.75));
+      cardElement.style.setProperty('--card-border-bloom-inset', hexToRgba(borderColor, 0.4));
+    } else {
+      cardElement.style.removeProperty('--card-border-bloom-color');
+      cardElement.style.removeProperty('--card-border-bloom-glow');
+      cardElement.style.removeProperty('--card-border-bloom-inset');
     }
 
     // Shadow handling

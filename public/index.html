@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark">
 
 <head>
   <meta charset="UTF-8">
@@ -16,6 +16,12 @@
 <body>
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" aria-live="polite" role="status"></div>
+
+  <!-- Theme Toggle (Light / Dark Mode) -->
+  <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="สลับโหมดสี Dark / Light">
+    <span class="theme-toggle-icon">🌙</span>
+    <span class="theme-toggle-label">Dark</span>
+  </button>
 
   <!-- 1. GUEST / LANDING VIEW (Shown if not logged in) -->
   <div id="guestView" class="view-container hidden">
@@ -104,7 +110,8 @@
         <span id="skippedAlertText">มีการแลกแต้มที่ถูกข้ามเนื่องจากไม่อยู่ใน Whitelist</span>
       </div>
       <div class="skipped-alert-actions">
-        <button type="button" id="addSkippedToWhitelistBtn" class="btn btn-sm btn-primary">+ เพิ่มแต้มนี้ใน Whitelist</button>
+        <button type="button" id="addSkippedToWhitelistBtn" class="btn btn-sm btn-primary">+ เพิ่มแต้มนี้ใน
+          Whitelist</button>
         <button type="button" id="dismissSkippedAlertBtn" class="btn btn-sm btn-ghost">✕</button>
       </div>
     </div>
@@ -143,8 +150,11 @@
         <div class="guide-title">📖 วิธีนำไปใส่ใน OBS Studio ใน 3 ขั้นตอน:</div>
         <ol class="guide-steps">
           <li>คลิกปุ่ม <strong>Copy URL</strong> สีม่วงด้านบนนี้</li>
-          <li>ในโปรแกรม <strong>OBS Studio</strong>: ดูที่กล่อง <em>Sources (แหล่งสัญญาณ)</em> กดปุ่ม <strong>+</strong> แล้วเลือก <strong>Browser (เบราว์เซอร์)</strong></li>
-          <li>วางลิงก์ที่ก๊อปปี้มาลงในช่อง <strong>URL</strong> (ตั้งขนาด Width: <strong>600</strong>, Height: <strong>90</strong>) แล้วกด <strong>OK</strong> จบเลย!</li>
+          <li>ในโปรแกรม <strong>OBS Studio</strong>: ดูที่กล่อง <em>Sources (แหล่งสัญญาณ)</em> กดปุ่ม <strong>+</strong>
+            แล้วเลือก <strong>Browser (เบราว์เซอร์)</strong></li>
+          <li>วางลิงก์ที่ก๊อปปี้มาลงในช่อง <strong>URL</strong> (ตั้งขนาด Width: <strong>600</strong>, Height:
+            <strong>90</strong>) แล้วกด <strong>OK</strong> จบเลย!
+          </li>
         </ol>
       </div>
     </section>
@@ -157,8 +167,38 @@
           <!-- Hidden compatibility field -->
           <input type="hidden" id="badgeTextInput" value="👑 1ST REDEEMER">
 
+          <!-- Multi-Tab Navigation -->
+          <div class="settings-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
+            <button type="button" id="tab-text" class="settings-tab-btn active" role="tab" aria-selected="true"
+              aria-controls="panel-text" data-tab="text">
+              <span class="tab-icon">✏️</span>
+              <span class="tab-label">ข้อความ &amp; สัญลักษณ์</span>
+            </button>
+            <button type="button" id="tab-colors" class="settings-tab-btn" role="tab" aria-selected="false"
+              aria-controls="panel-colors" data-tab="colors">
+              <span class="tab-icon">🔤</span>
+              <span class="tab-label">สี &amp; เส้นขอบ</span>
+            </button>
+            <button type="button" id="tab-card" class="settings-tab-btn" role="tab" aria-selected="false"
+              aria-controls="panel-card" data-tab="card">
+              <span class="tab-icon">🎨</span>
+              <span class="tab-label">การ์ด &amp; แสงเรือง</span>
+            </button>
+            <button type="button" id="tab-general" class="settings-tab-btn" role="tab" aria-selected="false"
+              aria-controls="panel-general" data-tab="general">
+              <span class="tab-icon">⚙️</span>
+              <span class="tab-label">ฟอนต์, ขนาด &amp; เสียง</span>
+            </button>
+            <button type="button" id="tab-whitelist" class="settings-tab-btn" role="tab" aria-selected="false"
+              aria-controls="panel-whitelist" data-tab="whitelist">
+              <span class="tab-icon">🛡️</span>
+              <span class="tab-label">Whitelist แต้ม</span>
+            </button>
+          </div>
+
           <!-- Section 0: Text Content & Prefix Customization -->
-          <div class="settings-section-card">
+          <div id="panel-text" class="settings-section-card settings-tab-panel active" role="tabpanel"
+            aria-labelledby="tab-text" data-tab-panel="text">
             <h3 class="section-card-title"><span>✏️</span> ปรับแต่งข้อความ &amp; สัญลักษณ์</h3>
             <p class="section-card-desc">กำหนดสัญลักษณ์นำหน้า และรูปแบบข้อความที่จะแสดงเมื่อมีผู้ชมแลกแต้ม</p>
 
@@ -167,7 +207,8 @@
               <div class="form-group">
                 <label for="rewardPrefixInput">สัญลักษณ์นำหน้า (Prefix Symbol)</label>
                 <div class="prefix-input-row">
-                  <input type="text" id="rewardPrefixInput" class="form-input" value="#" maxlength="10" placeholder="เช่น # หรือ 👑">
+                  <input type="text" id="rewardPrefixInput" class="form-input" value="#" maxlength="10"
+                    placeholder="เช่น # หรือ 👑">
                   <div class="prefix-presets">
                     <button type="button" class="btn-preset-prefix" data-prefix="#">#</button>
                     <button type="button" class="btn-preset-prefix" data-prefix="👑">👑</button>
@@ -176,7 +217,8 @@
                     <button type="button" class="btn-preset-prefix" data-prefix="">🚫 ว่าง</button>
                   </div>
                 </div>
-                <span class="hint-text">เลือกหรือพิมพ์สัญลักษณ์หน้าแต้ม (เช่น # หรือ 👑 หรือกด "ว่าง" เพื่อไม่ใส่)</span>
+                <span class="hint-text">เลือกหรือพิมพ์สัญลักษณ์หน้าแต้ม (เช่น # หรือ 👑 หรือกด "ว่าง"
+                  เพื่อไม่ใส่)</span>
               </div>
 
               <!-- Reward Text Mode -->
@@ -185,7 +227,8 @@
                 <select id="rewardTextModeSelect" class="form-select">
                   <option value="twitch" selected>🏷️ แสดงชื่อแต้มจาก Twitch (เช่น # กระผมมาเป็นคนแรกเลยนะ)</option>
                   <option value="custom">👑 แสดงข้อความกำหนดเอง (เช่น 👑 1ST REDEEMER)</option>
-                  <option value="both">✨ แสดงข้อความกำหนดเอง + ชื่อแต้ม (เช่น 👑 1ST REDEEMER • กระผมมาเป็นคนแรกเลยนะ)</option>
+                  <option value="both">✨ แสดงข้อความกำหนดเอง + ชื่อแต้ม (เช่น 👑 1ST REDEEMER • กระผมมาเป็นคนแรกเลยนะ)
+                  </option>
                 </select>
                 <span class="hint-text">เลือกว่าจะให้แสดงชื่อแต้ม หรือข้อความที่คุณระบุเอง</span>
               </div>
@@ -193,14 +236,17 @@
               <!-- Custom Text Input -->
               <div id="customTextGroup" class="form-group form-group-full">
                 <label for="customRewardTextInput">ข้อความกำหนดเอง (Custom Text / Badge)</label>
-                <input type="text" id="customRewardTextInput" class="form-input" value="👑 1ST REDEEMER" placeholder="เช่น 👑 1ST REDEEMER หรือ คนแรกของสตรีม!">
-                <span class="hint-text">ข้อความที่จะนำมาแสดงเมื่อเลือกโหมดกำหนดเอง (รองรับการใส่ {reward} เพื่อดึงชื่อแต้ม Twitch มาร่วมด้วย)</span>
+                <input type="text" id="customRewardTextInput" class="form-input" value="👑 1ST REDEEMER"
+                  placeholder="เช่น 👑 1ST REDEEMER หรือ คนแรกของสตรีม!">
+                <span class="hint-text">ข้อความที่จะนำมาแสดงเมื่อเลือกโหมดกำหนดเอง (รองรับการใส่ {reward}
+                  เพื่อดึงชื่อแต้ม Twitch มาร่วมด้วย)</span>
               </div>
             </div>
           </div>
 
           <!-- Section 1: Colors & Text Border -->
-          <div class="settings-section-card">
+          <div id="panel-colors" class="settings-section-card settings-tab-panel" role="tabpanel"
+            aria-labelledby="tab-colors" data-tab-panel="colors" hidden>
             <h3 class="section-card-title"><span>🔤</span> สีตัวอักษร &amp; เส้นขอบตัวหนังสือ</h3>
             <p class="section-card-desc">ปรับแต่งโทนสีของชื่อผู้ชม สัญลักษณ์ และใส่เส้นขอบให้อ่านง่ายบนทุกฉากเกม</p>
 
@@ -212,12 +258,18 @@
                 <div class="color-picker-row">
                   <input type="color" id="atColorPicker" value="#fbbf24" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="at-color-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;" title="Gold"></button>
-                    <button type="button" class="at-color-chip" data-color="#c084fc" style="--chip-color: #c084fc;" title="Violet"></button>
-                    <button type="button" class="at-color-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;" title="Sky Cyan"></button>
-                    <button type="button" class="at-color-chip" data-color="#fb7185" style="--chip-color: #fb7185;" title="Rose Pink"></button>
-                    <button type="button" class="at-color-chip" data-color="#34d399" style="--chip-color: #34d399;" title="Emerald"></button>
-                    <button type="button" class="at-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
+                    <button type="button" class="at-color-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;"
+                      title="Gold"></button>
+                    <button type="button" class="at-color-chip" data-color="#c084fc" style="--chip-color: #c084fc;"
+                      title="Violet"></button>
+                    <button type="button" class="at-color-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;"
+                      title="Sky Cyan"></button>
+                    <button type="button" class="at-color-chip" data-color="#fb7185" style="--chip-color: #fb7185;"
+                      title="Rose Pink"></button>
+                    <button type="button" class="at-color-chip" data-color="#34d399" style="--chip-color: #34d399;"
+                      title="Emerald"></button>
+                    <button type="button" class="at-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                      title="White"></button>
                   </div>
                 </div>
               </div>
@@ -228,12 +280,18 @@
                 <div class="color-picker-row">
                   <input type="color" id="viewerColorPicker" value="#ffffff" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="viewer-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
-                    <button type="button" class="viewer-color-chip" data-color="#fef08a" style="--chip-color: #fef08a;" title="Light Gold"></button>
-                    <button type="button" class="viewer-color-chip" data-color="#e9d5ff" style="--chip-color: #e9d5ff;" title="Lavender"></button>
-                    <button type="button" class="viewer-color-chip" data-color="#a5f3fc" style="--chip-color: #a5f3fc;" title="Ice Cyan"></button>
-                    <button type="button" class="viewer-color-chip" data-color="#fbcfe8" style="--chip-color: #fbcfe8;" title="Pastel Pink"></button>
-                    <button type="button" class="viewer-color-chip" data-color="#86efac" style="--chip-color: #86efac;" title="Mint"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                      title="White"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#fef08a" style="--chip-color: #fef08a;"
+                      title="Light Gold"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#e9d5ff" style="--chip-color: #e9d5ff;"
+                      title="Lavender"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#a5f3fc" style="--chip-color: #a5f3fc;"
+                      title="Ice Cyan"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#fbcfe8" style="--chip-color: #fbcfe8;"
+                      title="Pastel Pink"></button>
+                    <button type="button" class="viewer-color-chip" data-color="#86efac" style="--chip-color: #86efac;"
+                      title="Mint"></button>
                   </div>
                 </div>
               </div>
@@ -244,12 +302,18 @@
                 <div class="color-picker-row">
                   <input type="color" id="hashColorPicker" value="#c4b5fd" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="hash-color-chip" data-color="#c4b5fd" style="--chip-color: #c4b5fd;" title="Violet"></button>
-                    <button type="button" class="hash-color-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;" title="Sky Cyan"></button>
-                    <button type="button" class="hash-color-chip" data-color="#fb7185" style="--chip-color: #fb7185;" title="Rose Pink"></button>
-                    <button type="button" class="hash-color-chip" data-color="#34d399" style="--chip-color: #34d399;" title="Emerald"></button>
-                    <button type="button" class="hash-color-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;" title="Gold"></button>
-                    <button type="button" class="hash-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
+                    <button type="button" class="hash-color-chip" data-color="#c4b5fd" style="--chip-color: #c4b5fd;"
+                      title="Violet"></button>
+                    <button type="button" class="hash-color-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;"
+                      title="Sky Cyan"></button>
+                    <button type="button" class="hash-color-chip" data-color="#fb7185" style="--chip-color: #fb7185;"
+                      title="Rose Pink"></button>
+                    <button type="button" class="hash-color-chip" data-color="#34d399" style="--chip-color: #34d399;"
+                      title="Emerald"></button>
+                    <button type="button" class="hash-color-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;"
+                      title="Gold"></button>
+                    <button type="button" class="hash-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                      title="White"></button>
                   </div>
                 </div>
               </div>
@@ -260,12 +324,18 @@
                 <div class="color-picker-row">
                   <input type="color" id="rewardColorPicker" value="#ffffff" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="reward-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
-                    <button type="button" class="reward-color-chip" data-color="#fef08a" style="--chip-color: #fef08a;" title="Light Gold"></button>
-                    <button type="button" class="reward-color-chip" data-color="#e9d5ff" style="--chip-color: #e9d5ff;" title="Lavender"></button>
-                    <button type="button" class="reward-color-chip" data-color="#a5f3fc" style="--chip-color: #a5f3fc;" title="Ice Cyan"></button>
-                    <button type="button" class="reward-color-chip" data-color="#fbcfe8" style="--chip-color: #fbcfe8;" title="Pastel Pink"></button>
-                    <button type="button" class="reward-color-chip" data-color="#86efac" style="--chip-color: #86efac;" title="Mint"></button>
+                    <button type="button" class="reward-color-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                      title="White"></button>
+                    <button type="button" class="reward-color-chip" data-color="#fef08a" style="--chip-color: #fef08a;"
+                      title="Light Gold"></button>
+                    <button type="button" class="reward-color-chip" data-color="#e9d5ff" style="--chip-color: #e9d5ff;"
+                      title="Lavender"></button>
+                    <button type="button" class="reward-color-chip" data-color="#a5f3fc" style="--chip-color: #a5f3fc;"
+                      title="Ice Cyan"></button>
+                    <button type="button" class="reward-color-chip" data-color="#fbcfe8" style="--chip-color: #fbcfe8;"
+                      title="Pastel Pink"></button>
+                    <button type="button" class="reward-color-chip" data-color="#86efac" style="--chip-color: #86efac;"
+                      title="Mint"></button>
                   </div>
                 </div>
               </div>
@@ -277,13 +347,14 @@
                 <div class="feature-title-wrap">
                   <span class="feature-icon">🖋️</span>
                   <div>
-                    <label for="textBorderColorPicker" class="feature-title">เส้นขอบตัวอักษร (Text Border / Stroke)</label>
+                    <label for="textBorderColorPicker" class="feature-title">เส้นขอบตัวอักษร (Text Border /
+                      Stroke)</label>
                     <p class="feature-desc">เลือกสีเส้นขอบ หรือคลิก "🚫 ไม่ใส่เลย" ช่วยให้ตัวหนังสือเด่นชัดบนทุกฉาก</p>
                   </div>
                 </div>
                 <label class="switch-inline">
                   <input type="checkbox" id="textBorderToggle">
-                  <span class="switch-text">เปิดเส้นขอบ</span>
+                  <span class="switch-text" aria-label="เปิด/ปิดเส้นขอบตัวอักษร"></span>
                 </label>
               </div>
 
@@ -293,14 +364,22 @@
                   <div class="color-picker-row">
                     <input type="color" id="textBorderColorPicker" value="#000000" class="color-picker">
                     <div class="color-presets">
-                      <button type="button" class="text-border-chip chip-transparent" data-color="transparent" title="🚫 ไม่ใส่เลย (ไม่มีเส้นขอบ)"></button>
-                      <button type="button" class="text-border-chip" data-color="#000000" style="--chip-color: #000000;" title="Black (ดำสนิท - แนะนำ)"></button>
-                      <button type="button" class="text-border-chip" data-color="#18181b" style="--chip-color: #18181b;" title="Dark Slate"></button>
-                      <button type="button" class="text-border-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
-                      <button type="button" class="text-border-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;" title="Gold"></button>
-                      <button type="button" class="text-border-chip" data-color="#c084fc" style="--chip-color: #c084fc;" title="Neon Violet"></button>
-                      <button type="button" class="text-border-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;" title="Sky Cyan"></button>
-                      <button type="button" class="text-border-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;" title="Rose Pink"></button>
+                      <button type="button" class="text-border-chip chip-transparent" data-color="transparent"
+                        title="🚫 ไม่ใส่เลย (ไม่มีเส้นขอบ)"></button>
+                      <button type="button" class="text-border-chip" data-color="#000000" style="--chip-color: #000000;"
+                        title="Black (ดำสนิท - แนะนำ)"></button>
+                      <button type="button" class="text-border-chip" data-color="#18181b" style="--chip-color: #18181b;"
+                        title="Dark Slate"></button>
+                      <button type="button" class="text-border-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                        title="White"></button>
+                      <button type="button" class="text-border-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;"
+                        title="Gold"></button>
+                      <button type="button" class="text-border-chip" data-color="#c084fc" style="--chip-color: #c084fc;"
+                        title="Neon Violet"></button>
+                      <button type="button" class="text-border-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;"
+                        title="Sky Cyan"></button>
+                      <button type="button" class="text-border-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;"
+                        title="Rose Pink"></button>
                     </div>
                   </div>
                 </div>
@@ -326,7 +405,8 @@
           </div>
 
           <!-- Section 2: Card Appearance, Border, Bloom & Shadow -->
-          <div class="settings-section-card">
+          <div id="panel-card" class="settings-section-card settings-tab-panel" role="tabpanel"
+            aria-labelledby="tab-card" data-tab-panel="card" hidden>
             <h3 class="section-card-title"><span>🎨</span> ปรับแต่งการ์ด &amp; แสงเรือง</h3>
             <p class="section-card-desc">กำหนดสีพื้นหลังการ์ด ความโค้งมน เส้นขอบรอบการ์ด และเอฟเฟกต์เรืองแสงได้อิสระ</p>
 
@@ -339,31 +419,39 @@
                 <div class="color-picker-row">
                   <input type="color" id="cardBgColorPicker" value="#1c1030" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="card-bg-chip" data-color="#1c1030" style="--chip-color: #1c1030;" title="Dark Violet"></button>
-                    <button type="button" class="card-bg-chip" data-color="#0f172a" style="--chip-color: #0f172a;" title="Midnight Slate"></button>
-                    <button type="button" class="card-bg-chip" data-color="#18181b" style="--chip-color: #18181b;" title="Cyberpunk Black"></button>
-                    <button type="button" class="card-bg-chip" data-color="#022c22" style="--chip-color: #022c22;" title="Emerald Green"></button>
-                    <button type="button" class="card-bg-chip" data-color="#271406" style="--chip-color: #271406;" title="Sunset Amber"></button>
-                    <button type="button" class="card-bg-chip" data-color="#09090b" style="--chip-color: #09090b;" title="Pitch Dark"></button>
+                    <button type="button" class="card-bg-chip" data-color="#1c1030" style="--chip-color: #1c1030;"
+                      title="Dark Violet"></button>
+                    <button type="button" class="card-bg-chip" data-color="#0f172a" style="--chip-color: #0f172a;"
+                      title="Midnight Slate"></button>
+                    <button type="button" class="card-bg-chip" data-color="#18181b" style="--chip-color: #18181b;"
+                      title="Cyberpunk Black"></button>
+                    <button type="button" class="card-bg-chip" data-color="#022c22" style="--chip-color: #022c22;"
+                      title="Emerald Green"></button>
+                    <button type="button" class="card-bg-chip" data-color="#271406" style="--chip-color: #271406;"
+                      title="Sunset Amber"></button>
+                    <button type="button" class="card-bg-chip" data-color="#09090b" style="--chip-color: #09090b;"
+                      title="Pitch Dark"></button>
                   </div>
                 </div>
               </div>
 
               <!-- Card Background Opacity -->
               <div class="form-group">
-                <label for="cardBgOpacitySelect">ความโปร่งใสพื้นหลัง (Background Opacity)</label>
-                <select id="cardBgOpacitySelect" class="form-select">
-                  <option value="0">0% (โปร่งใส 100% ไม่มีพื้นหลัง ลอยบนจอ)</option>
-                  <option value="0.70">70% (โปร่งแสงสูง เห็นภาพเกมด้านหลัง)</option>
-                  <option value="0.85">85% (กระจกโปร่งแสงปานกลาง)</option>
-                  <option value="0.94" selected>94% (กระจกมัว คมชัด สวยงาม - แนะนำ)</option>
-                  <option value="1.0">100% (ทึบแสง ไม่โปร่งใส)</option>
-                </select>
+                <div class="label-with-toggle">
+                  <label for="cardBgOpacitySelect">ความโปร่งใสพื้นหลัง (Background Opacity)</label>
+                  <span id="cardBgOpacityValue" class="range-value-badge">94%</span>
+                </div>
+                <div class="opacity-slider-row">
+                  <span class="range-edge-label">0%</span>
+                  <input type="range" id="cardBgOpacitySelect" class="opacity-range-slider" min="0" max="1" step="0.01"
+                    value="0.94">
+                  <span class="range-edge-label">100%</span>
+                </div>
               </div>
 
               <!-- Card Corner Radius -->
               <div class="form-group">
-                <label for="cardRadiusSelect">ความโค้งมนของมุมการ์ด (Corner Radius)</label>
+                <label for="cardRadiusSelect">ความโค้งมนของการ์ด (Card Border)</label>
                 <select id="cardRadiusSelect" class="form-select">
                   <option value="4px">4px (เหลี่ยมคม Retro / FPS)</option>
                   <option value="8px">8px (เหลี่ยมมนเล็กน้อย Sci-Fi)</option>
@@ -378,42 +466,100 @@
                   <label for="cardBorderColorPicker">เส้นขอบการ์ด (Card Border)</label>
                   <label class="switch-inline">
                     <input type="checkbox" id="borderToggle" checked>
-                    <span class="switch-text">เปิดเส้นขอบ</span>
+                    <span class="switch-text" aria-label="เปิด/ปิดเส้นขอบการ์ด"></span>
                   </label>
                 </div>
                 <div id="borderControlsContainer" class="color-picker-row">
                   <input type="color" id="cardBorderColorPicker" value="#c4b5fd" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="card-border-chip chip-transparent" data-color="transparent" title="🚫 โปร่งใส (ไม่มีเส้นขอบ)"></button>
-                    <button type="button" class="card-border-chip" data-color="#c4b5fd" style="--chip-color: #c4b5fd;" title="Violet"></button>
-                    <button type="button" class="card-border-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;" title="Sky Cyan"></button>
-                    <button type="button" class="card-border-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;" title="Rose Pink"></button>
-                    <button type="button" class="card-border-chip" data-color="#34d399" style="--chip-color: #34d399;" title="Emerald"></button>
-                    <button type="button" class="card-border-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;" title="Gold"></button>
-                    <button type="button" class="card-border-chip" data-color="#ffffff" style="--chip-color: #ffffff;" title="White"></button>
+                    <button type="button" class="card-border-chip chip-transparent" data-color="transparent"
+                      title="🚫 โปร่งใส (ไม่มีเส้นขอบ)"></button>
+                    <button type="button" class="card-border-chip" data-color="#c4b5fd" style="--chip-color: #c4b5fd;"
+                      title="Violet"></button>
+                    <button type="button" class="card-border-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;"
+                      title="Sky Cyan"></button>
+                    <button type="button" class="card-border-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;"
+                      title="Rose Pink"></button>
+                    <button type="button" class="card-border-chip" data-color="#34d399" style="--chip-color: #34d399;"
+                      title="Emerald"></button>
+                    <button type="button" class="card-border-chip" data-color="#fbbf24" style="--chip-color: #fbbf24;"
+                      title="Gold"></button>
+                    <button type="button" class="card-border-chip" data-color="#ffffff" style="--chip-color: #ffffff;"
+                      title="White"></button>
                   </div>
+                </div>
+                <div class="border-text-input-wrap">
+                  <div class="label-with-toggle">
+                    <label for="cardBorderBloomToggle" class="border-text-gap-label">แสงเส้นขอบ (Border
+                      Bloom)</label>
+                    <label class="switch-inline">
+                      <input type="checkbox" id="cardBorderBloomToggle">
+                      <span class="switch-text" aria-label="เปิด/ปิดแสงเรืองเส้นขอบการ์ด"></span>
+                    </label>
+                  </div>
+                  <!-- <div class="label-with-toggle">
+                    <label for="cardBorderTextInput" class="border-text-gap-label">ข้อความรอบกรอบ (Custom Border)</label>
+                    <label class="switch-inline">
+                      <input type="checkbox" id="cardBorderTextBloomToggle" checked>
+                      <span class="switch-text" aria-label="เปิด/ปิดเรืองแสงข้อความรอบกรอบ"></span>
+                    </label>
+                  </div> -->
+                  <!-- <input type="text" id="cardBorderTextInput" class="form-input border-text-input" maxlength="40"
+                    placeholder="ข้อความรอบกรอบการ์ด เช่น ★ REMEMBER ★ (เว้นว่าง = ไม่ใส่)">
+                  <div class="color-picker-row">
+                    <input type="color" id="cardBorderTextColorPicker" value="#c4b5fd" class="color-picker"
+                      title="สีข้อความรอบกรอบ">
+                    <div class="color-presets">
+                      <button type="button" class="card-border-text-chip" data-color="#c4b5fd"
+                        style="--chip-color: #c4b5fd;" title="Violet"></button>
+                      <button type="button" class="card-border-text-chip" data-color="#38bdf8"
+                        style="--chip-color: #38bdf8;" title="Sky Cyan"></button>
+                      <button type="button" class="card-border-text-chip" data-color="#f43f5e"
+                        style="--chip-color: #f43f5e;" title="Rose Pink"></button>
+                      <button type="button" class="card-border-text-chip" data-color="#34d399"
+                        style="--chip-color: #34d399;" title="Emerald"></button>
+                      <button type="button" class="card-border-text-chip" data-color="#fbbf24"
+                        style="--chip-color: #fbbf24;" title="Gold"></button>
+                      <button type="button" class="card-border-text-chip" data-color="#ffffff"
+                        style="--chip-color: #ffffff;" title="White"></button>
+                    </div>
+                  </div> -->
+                  <!-- <div class="border-text-presets">
+                    <button type="button" class="btn-preset-border-text" data-border-text="★ REMEMBER ★">★ REMEMBER
+                      ★</button>
+                    <button type="button" class="btn-preset-border-text" data-border-text="👑 1ST">👑 1ST</button>
+                    <button type="button" class="btn-preset-border-text" data-border-text="✦">✦</button>
+                    <button type="button" class="btn-preset-border-text" data-border-text="">🚫 ล้าง</button>
+                  </div> -->
                 </div>
               </div>
 
               <!-- Bloom / Glow Toggle & Color -->
               <div class="form-group form-group-toggleable">
                 <div class="label-with-toggle">
-                  <label for="cardGlowColorPicker">แสงเรือง Bloom (Neon Glow)</label>
+                  <label for="cardGlowColorPicker">เรืองแสง Bloom (Neon Glow)</label>
                   <label class="switch-inline">
                     <input type="checkbox" id="bloomToggle" checked>
-                    <span class="switch-text">เปิดแสงเรือง</span>
+                    <span class="switch-text" aria-label="เปิด/ปิดเรืองแสง"></span>
                   </label>
                 </div>
                 <div id="bloomControlsContainer" class="color-picker-row">
                   <input type="color" id="cardGlowColorPicker" value="#a855f7" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="card-glow-chip chip-transparent" data-color="transparent" title="🚫 ปิดแสงเรือง"></button>
-                    <button type="button" class="card-glow-chip" data-color="#a855f7" style="--chip-color: #a855f7;" title="Purple Glow"></button>
-                    <button type="button" class="card-glow-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;" title="Cyan Glow"></button>
-                    <button type="button" class="card-glow-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;" title="Rose Glow"></button>
-                    <button type="button" class="card-glow-chip" data-color="#10b981" style="--chip-color: #10b981;" title="Green Glow"></button>
-                    <button type="button" class="card-glow-chip" data-color="#f59e0b" style="--chip-color: #f59e0b;" title="Amber Glow"></button>
-                    <button type="button" class="card-glow-chip" data-color="#64748b" style="--chip-color: #64748b;" title="Subtle Slate"></button>
+                    <button type="button" class="card-glow-chip chip-transparent" data-color="transparent"
+                      title="🚫 ปิดแสงเรือง"></button>
+                    <button type="button" class="card-glow-chip" data-color="#a855f7" style="--chip-color: #a855f7;"
+                      title="Purple Glow"></button>
+                    <button type="button" class="card-glow-chip" data-color="#38bdf8" style="--chip-color: #38bdf8;"
+                      title="Cyan Glow"></button>
+                    <button type="button" class="card-glow-chip" data-color="#f43f5e" style="--chip-color: #f43f5e;"
+                      title="Rose Glow"></button>
+                    <button type="button" class="card-glow-chip" data-color="#10b981" style="--chip-color: #10b981;"
+                      title="Green Glow"></button>
+                    <button type="button" class="card-glow-chip" data-color="#f59e0b" style="--chip-color: #f59e0b;"
+                      title="Amber Glow"></button>
+                    <button type="button" class="card-glow-chip" data-color="#64748b" style="--chip-color: #64748b;"
+                      title="Subtle Slate"></button>
                   </div>
                 </div>
               </div>
@@ -421,21 +567,27 @@
               <!-- Shadow Toggle & Color -->
               <div class="form-group form-group-toggleable">
                 <div class="label-with-toggle">
-                  <label for="cardShadowColorPicker">เงาการ์ด (Card Shadow)</label>
+                  <label for="cardShadowColorPicker">เงา(Font Shadow)</label>
                   <label class="switch-inline">
                     <input type="checkbox" id="shadowToggle" checked>
-                    <span class="switch-text">เปิดเงา</span>
+                    <span class="switch-text" aria-label="เปิด/ปิดเงา"></span>
                   </label>
                 </div>
                 <div id="shadowControlsContainer" class="color-picker-row">
                   <input type="color" id="cardShadowColorPicker" value="#000000" class="color-picker">
                   <div class="color-presets">
-                    <button type="button" class="card-shadow-chip chip-transparent" data-color="transparent" title="🚫 ไม่มีเงา"></button>
-                    <button type="button" class="card-shadow-chip" data-color="#000000" style="--chip-color: #000000;" title="Deep Black"></button>
-                    <button type="button" class="card-shadow-chip" data-color="#1e1b4b" style="--chip-color: #1e1b4b;" title="Midnight Dark"></button>
-                    <button type="button" class="card-shadow-chip" data-color="#4c1d95" style="--chip-color: #4c1d95;" title="Deep Violet"></button>
-                    <button type="button" class="card-shadow-chip" data-color="#0f172a" style="--chip-color: #0f172a;" title="Slate Dark"></button>
-                    <button type="button" class="card-shadow-chip" data-color="#450a0a" style="--chip-color: #450a0a;" title="Crimson Dark"></button>
+                    <button type="button" class="card-shadow-chip chip-transparent" data-color="transparent"
+                      title="🚫 ไม่มีเงา"></button>
+                    <button type="button" class="card-shadow-chip" data-color="#000000" style="--chip-color: #000000;"
+                      title="Deep Black"></button>
+                    <button type="button" class="card-shadow-chip" data-color="#1e1b4b" style="--chip-color: #1e1b4b;"
+                      title="Midnight Dark"></button>
+                    <button type="button" class="card-shadow-chip" data-color="#4c1d95" style="--chip-color: #4c1d95;"
+                      title="Deep Violet"></button>
+                    <button type="button" class="card-shadow-chip" data-color="#0f172a" style="--chip-color: #0f172a;"
+                      title="Slate Dark"></button>
+                    <button type="button" class="card-shadow-chip" data-color="#450a0a" style="--chip-color: #450a0a;"
+                      title="Crimson Dark"></button>
                   </div>
                 </div>
               </div>
@@ -443,22 +595,37 @@
           </div>
 
           <!-- Section 3: Font, Size & Audio -->
-          <div class="settings-section-card">
+          <div id="panel-general" class="settings-section-card settings-tab-panel" role="tabpanel"
+            aria-labelledby="tab-general" data-tab-panel="general" hidden>
             <h3 class="section-card-title"><span>⚙️</span> ฟอนต์, ขนาด &amp; เสียง</h3>
             <p class="section-card-desc">เลือกแบบตัวอักษร ปรับอัตราขยายของ Overlay และเสียงเตือน</p>
 
             <div class="settings-grid">
-              <!-- Font Family -->
-              <div class="form-group">
-                <label for="fontFamilySelect">ฟอนต์ตัวอักษร (Font Family)</label>
-                <select id="fontFamilySelect" class="form-select">
-                  <option value="Kanit" selected>Kanit (คานิท - ยอดนิยม คมชัด ทันสมัย)</option>
-                  <option value="Prompt">Prompt (พร้อมท์ - เรียบหรู สะอาดตา)</option>
-                  <option value="Mitr">Mitr (มิตร - โค้งมน นุ่มนวล น่ารัก)</option>
-                  <option value="Chakra Petch">Chakra Petch (จักรเพชร - สไตล์เกมมิ่ง Sci-Fi)</option>
-                  <option value="Sarabun">Sarabun (สารบัญ - คลาสสิก อ่านง่าย)</option>
-                  <option value="Outfit">Outfit (เอาต์ฟิต - สากล พรีเมียม)</option>
-                </select>
+              <!-- Font Family (Searchable Google & Microsoft Fonts) -->
+              <div class="form-group form-group-full">
+                <div class="label-with-toggle">
+                  <label for="fontSearchInput">ฟอนต์ตัวอักษร (Google &amp; Microsoft Fonts)</label>
+                  <span id="selectedFontBadge" class="range-value-badge">Kanit</span>
+                </div>
+                <input type="hidden" id="fontFamilySelect" value="Kanit">
+
+                <div class="font-picker-box">
+                  <div class="font-picker-toolbar">
+                    <input type="search" id="fontSearchInput" class="form-input font-search-input"
+                      placeholder="🔍 ค้นหาฟอนต์ Google, Microsoft หรือฟอนต์ในเครื่อง..." autocomplete="off">
+                    <div class="font-source-pills" id="fontSourcePills">
+                      <button type="button" class="btn-pill active" data-source="all">ทั้งหมด</button>
+                      <button type="button" class="btn-pill" data-source="google">Google</button>
+                      <button type="button" class="btn-pill" data-source="microsoft">Microsoft</button>
+                      <button type="button" class="btn-pill" data-source="local">ในเครื่อง</button>
+                    </div>
+                    <button type="button" id="loadLocalFontsBtn" class="btn btn-sm btn-secondary"
+                      title="ดึงรายชื่อฟอนต์ที่ติดตั้งอยู่ในเครื่องของคุณ (รองรับ Chrome / Edge)">
+                      🖥️ ดึงฟอนต์จากเครื่อง
+                    </button>
+                  </div>
+                  <div id="fontPickerList" class="font-picker-list" role="listbox" aria-label="รายการฟอนต์"></div>
+                </div>
               </div>
 
               <!-- Size Scale -->
@@ -472,28 +639,64 @@
                 </select>
               </div>
 
-              <!-- Sound Alert Toggle -->
-              <div class="form-group">
-                <label>เสียงแจ้งเตือน</label>
-                <label class="toggle-label">
-                  <input type="checkbox" id="soundToggle" checked>
-                  <span>เล่นเสียงกริ่งเบาๆ เมื่อมีคนแลกแต้ม</span>
-                </label>
+              <!-- Sound Alert Toggle & Custom Sound -->
+              <div class="form-group form-group-full">
+                <div class="label-with-toggle">
+                  <label>เสียงแจ้งเตือน</label>
+                  <label class="switch-inline">
+                    <input type="checkbox" id="soundToggle" checked>
+                    <span class="switch-text" aria-label="เปิด/ปิดเสียงแจ้งเตือน"></span>
+                  </label>
+                </div>
+
+                <!-- TODO [custom-sound-upload]: เปิดใช้งานอัปโหลดเสียงแจ้งเตือนจากเครื่องภายหลัง
+                <div class="custom-sound-box">
+                  <div class="custom-sound-row">
+                    <input type="file" id="customSoundFileInput" accept="audio/*" class="hidden-file-input">
+                    <label for="customSoundFileInput" class="btn btn-sm btn-secondary custom-sound-upload-btn">
+                      🎵 เลือกไฟล์เสียงจากเครื่อง
+                    </label>
+                    <span id="customSoundName" class="custom-sound-name">เสียงเริ่มต้น (กริ่งใส)</span>
+                    <div class="custom-sound-actions">
+                      <button type="button" id="testSoundBtn" class="btn btn-sm btn-secondary">🔊 ทดสอบ</button>
+                      <button type="button" id="clearCustomSoundBtn" class="btn btn-sm btn-ghost hidden">↺
+                        ใช้เสียงเริ่มต้น</button>
+                    </div>
+                  </div>
+                  <div class="border-text-gap-control">
+                    <div class="label-with-toggle">
+                      <label for="soundVolumeInput" class="border-text-gap-label">ความดังเสียง (Volume)</label>
+                      <span id="soundVolumeValue" class="range-value-badge">70%</span>
+                    </div>
+                    <div class="opacity-slider-row">
+                      <span class="range-edge-label">0%</span>
+                      <input type="range" id="soundVolumeInput" class="opacity-range-slider" min="0" max="1" step="0.05"
+                        value="0.7">
+                      <span class="range-edge-label">100%</span>
+                    </div>
+                  </div>
+                  <span class="hint-text">รองรับ .mp3, .wav, .ogg ขนาดไม่เกิน 500KB เพื่อไม่ให้โหลดช้าหรือหนัก
+                    Server</span>
+                </div>
+                -->
               </div>
             </div>
           </div>
 
           <!-- Whitelist Reward Words (Wishlist) -->
-          <div class="settings-section-card">
+          <div id="panel-whitelist" class="settings-section-card settings-tab-panel" role="tabpanel"
+            aria-labelledby="tab-whitelist" data-tab-panel="whitelist" hidden>
             <h3 class="section-card-title"><span>🛡️</span> รายการแต้มที่อนุญาตให้แสดง (Reward Whitelist)</h3>
-            <p class="section-card-desc">💡 หากปล่อยว่างไว้ ระบบจะอนุญาตให้แสดง<strong>ทุกแต้ม</strong> หรือเลือกแต้มด้านล่างเพื่อจำกัดเฉพาะบางแต้ม</p>
+            <p class="section-card-desc">💡 หากปล่อยว่างไว้ ระบบจะอนุญาตให้แสดง<strong>ทุกแต้ม</strong>
+              หรือเลือกแต้มด้านล่างเพื่อจำกัดเฉพาะบางแต้ม</p>
 
             <!-- Tags Container -->
             <div id="whitelistTagsContainer" class="tags-container"></div>
 
             <!-- Add Tag Input -->
             <div class="add-tag-row">
-              <input type="text" id="newTagInput" placeholder="พิมพ์ชื่อแต้มที่ต้องการ เช่น คนแรก แล้วกด Enter หรือคลิกเพิ่ม">
+              <input type="text" id="newTagInput"
+                placeholder="พิมพ์ชื่อแต้มที่ต้องการ เช่น คนแรก แล้วกด Enter หรือคลิกเพิ่ม">
               <button type="button" id="addTagBtn" class="btn btn-secondary">
                 + เพิ่มแต้ม
               </button>
@@ -503,7 +706,8 @@
             <div class="twitch-rewards-container" id="twitchRewardsContainer">
               <div class="twitch-rewards-header">
                 <span class="twitch-rewards-title">แต้มจากช่อง Twitch ของคุณ (คลิกเพื่อเพิ่ม/ลบจาก Whitelist):</span>
-                <button type="button" id="fetchTwitchRewardsBtn" class="btn btn-sm btn-secondary">🔄 โหลดแต้มจาก Twitch</button>
+                <button type="button" id="fetchTwitchRewardsBtn" class="btn btn-sm btn-secondary">🔄 โหลดแต้มจาก
+                  Twitch</button>
               </div>
               <div id="twitchRewardsList" class="twitch-rewards-list">
                 <span class="hint-text">คลิก "โหลดแต้มจาก Twitch" เพื่อเลือกแต้มในช่องของคุณ</span>
@@ -523,8 +727,10 @@
                 <h2 class="card-title-sm">Live Preview</h2>
               </div>
               <div class="preview-backdrop-pills">
-                <button type="button" class="btn-backdrop-pill active" data-bg="dark" title="พื้นหลังมืด">🌙 มืด</button>
-                <button type="button" class="btn-backdrop-pill" data-bg="bright" title="พื้นหลังสว่าง (เช็คเส้นขอบ)">☀️ สว่าง</button>
+                <button type="button" class="btn-backdrop-pill active" data-bg="dark" title="พื้นหลังมืด">🌙
+                  มืด</button>
+                <button type="button" class="btn-backdrop-pill" data-bg="bright" title="พื้นหลังสว่าง (เช็คเส้นขอบ)">☀️
+                  สว่าง</button>
                 <button type="button" class="btn-backdrop-pill" data-bg="grid" title="ตารางโปร่งใส">🏁 โปร่ง</button>
               </div>
             </div>
@@ -532,12 +738,20 @@
             <div id="previewStage" class="preview-stage stage-dark">
               <div id="previewCard" class="redeem-card theme-purple first-redeemer">
                 <div class="card-glow"></div>
+                <div class="card-border-text-frame" aria-hidden="true">
+                  <span class="border-text-edge border-text-top"></span>
+                  <span class="border-text-edge border-text-bottom"></span>
+                  <span class="border-text-edge border-text-left"></span>
+                  <span class="border-text-edge border-text-right"></span>
+                </div>
                 <div class="card-content-row">
                   <span class="user-chunk">
-                    <span class="prefix-at" id="previewPrefixAt">@</span><span id="previewViewer" class="viewer-name">ViewerName</span>
+                    <span class="prefix-at" id="previewPrefixAt">@</span><span id="previewViewer"
+                      class="viewer-name">ViewerName</span>
                   </span>
                   <span class="reward-chunk">
-                    <span class="prefix-hash" id="previewPrefixHash">#</span><span id="previewRewardTitle" class="reward-title">แต้มแรกของวัน</span>
+                    <span class="prefix-hash" id="previewPrefixHash">#</span><span id="previewRewardTitle"
+                      class="reward-title">แต้มแรกของวัน</span>
                   </span>
                 </div>
               </div>
@@ -552,9 +766,10 @@
                   🔄 ล้างหน้าจอ
                 </button>
               </div>
-              <button type="submit" form="settingsForm" id="sideSaveBtn" class="btn btn-primary btn-save-prominent btn-full">
-                💾 บันทึกการตั้งค่า (Save Settings)
-              </button>
+              <div id="autoSaveStatus" class="autosave-status" role="status" aria-live="polite">
+                <span class="autosave-dot"></span>
+                <span class="autosave-text">บันทึกอัตโนมัติทุกครั้งที่ปรับแต่ง</span>
+              </div>
             </div>
           </section>
         </div>
@@ -567,6 +782,8 @@
     <p class="credit-text">
       made by <a href="https://twitch.tv/remem3er_" target="_blank" rel="noopener noreferrer"
         class="credit-author">@remem3er</a>
+      <span class="credit-separator" aria-hidden="true">•</span>
+      <span id="appVersion" class="credit-version">v1.0.0</span>
     </p>
   </footer>
 

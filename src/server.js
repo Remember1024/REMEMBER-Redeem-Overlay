@@ -76,6 +76,7 @@ const optionalAuth = (req, res, next) => {
 // Static files
 const publicDir = path.join(config.paths.rootDir, 'public');
 app.use(express.static(publicDir));
+app.use('/images', express.static(path.join(config.paths.rootDir, 'src', 'images')));
 
 // WebSocket Broadcaster
 broadcaster.init(server);
@@ -282,10 +283,17 @@ app.get('/api/me', requireAuth, (req, res) => {
       cardBgColor: user.card_bg_color || '#1c1030',
       cardBgOpacity: user.card_bg_opacity !== null && user.card_bg_opacity !== undefined ? Number(user.card_bg_opacity) : 0.94,
       cardBorderColor: user.card_border_color || '#c4b5fd',
+      cardBorderText: user.card_border_text || '',
+      cardBorderTextGap: user.card_border_text_gap !== null && user.card_border_text_gap !== undefined ? Number(user.card_border_text_gap) : 16,
+      cardBorderTextBloom: user.card_border_text_bloom !== null && user.card_border_text_bloom !== undefined ? Boolean(user.card_border_text_bloom) : true,
+      cardBorderTextColor: user.card_border_text_color || user.card_border_color || '#c4b5fd',
+      cardBorderBloom: Boolean(user.card_border_bloom),
       cardGlowColor: user.card_glow_color || '#a855f7',
       cardRadius: user.card_radius || '16px',
       whitelistWords,
       soundEnabled: Boolean(user.sound_enabled),
+      customSoundData: user.custom_sound_data || '',
+      soundVolume: user.sound_volume !== null && user.sound_volume !== undefined ? Number(user.sound_volume) : 0.7,
     },
     session,
   });
@@ -317,11 +325,31 @@ app.post('/api/settings', requireAuth, (req, res) => {
     cardBgColor,
     cardBgOpacity,
     cardBorderColor,
+    cardBorderText,
+    cardBorderTextGap,
+    cardBorderTextBloom,
+    cardBorderTextColor,
+    cardBorderBloom,
     cardGlowColor,
     cardRadius,
     whitelistWords,
     soundEnabled,
+    customSoundData,
+    soundVolume,
   } = req.body;
+
+  if (customSoundData !== undefined && customSoundData !== '') {
+    if (typeof customSoundData !== 'string' || !customSoundData.startsWith('data:audio/') || customSoundData.length > 750000) {
+      return res.status(400).json({
+        success: false,
+        error: 'ไฟล์เสียงต้องเป็นไฟล์ audio และมีขนาดไม่เกิน 500KB',
+      });
+    }
+  }
+
+  const normalizedSoundVolume = soundVolume !== undefined
+    ? Math.min(1, Math.max(0, Number(soundVolume) || 0))
+    : undefined;
 
   const updated = userRepo.updateUserSettings(req.user.id, {
     badgeText,
@@ -347,10 +375,17 @@ app.post('/api/settings', requireAuth, (req, res) => {
     cardBgColor,
     cardBgOpacity,
     cardBorderColor,
+    cardBorderText,
+    cardBorderTextGap,
+    cardBorderTextBloom,
+    cardBorderTextColor,
+    cardBorderBloom,
     cardGlowColor,
     cardRadius,
     whitelistWords,
     soundEnabled,
+    customSoundData,
+    soundVolume: normalizedSoundVolume,
   });
 
   // Broadcast settings update to live overlays
@@ -378,9 +413,16 @@ app.post('/api/settings', requireAuth, (req, res) => {
     cardBgColor: updated.card_bg_color,
     cardBgOpacity: Number(updated.card_bg_opacity) || 0.94,
     cardBorderColor: updated.card_border_color,
+    cardBorderText: updated.card_border_text || '',
+    cardBorderTextGap: updated.card_border_text_gap !== null && updated.card_border_text_gap !== undefined ? Number(updated.card_border_text_gap) : 16,
+    cardBorderTextBloom: updated.card_border_text_bloom !== null && updated.card_border_text_bloom !== undefined ? Boolean(updated.card_border_text_bloom) : true,
+    cardBorderTextColor: updated.card_border_text_color || updated.card_border_color || '#c4b5fd',
+    cardBorderBloom: Boolean(updated.card_border_bloom),
     cardGlowColor: updated.card_glow_color,
     cardRadius: updated.card_radius,
     soundEnabled: Boolean(updated.sound_enabled),
+    customSoundData: updated.custom_sound_data || '',
+    soundVolume: updated.sound_volume !== null && updated.sound_volume !== undefined ? Number(updated.sound_volume) : 0.7,
   });
 
   res.json({ success: true, user: updated });
@@ -535,9 +577,16 @@ app.get('/api/overlay-data', (req, res) => {
       cardBgColor: user.card_bg_color || '#1c1030',
       cardBgOpacity: user.card_bg_opacity !== null && user.card_bg_opacity !== undefined ? Number(user.card_bg_opacity) : 0.94,
       cardBorderColor: user.card_border_color || '#c4b5fd',
+      cardBorderText: user.card_border_text || '',
+      cardBorderTextGap: user.card_border_text_gap !== null && user.card_border_text_gap !== undefined ? Number(user.card_border_text_gap) : 16,
+      cardBorderTextBloom: user.card_border_text_bloom !== null && user.card_border_text_bloom !== undefined ? Boolean(user.card_border_text_bloom) : true,
+      cardBorderTextColor: user.card_border_text_color || user.card_border_color || '#c4b5fd',
+      cardBorderBloom: Boolean(user.card_border_bloom),
       cardGlowColor: user.card_glow_color || '#a855f7',
       cardRadius: user.card_radius || '16px',
       soundEnabled: Boolean(user.sound_enabled),
+      customSoundData: user.custom_sound_data || '',
+      soundVolume: user.sound_volume !== null && user.sound_volume !== undefined ? Number(user.sound_volume) : 0.7,
     },
     session,
   });

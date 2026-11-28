@@ -3,6 +3,34 @@
   const guestView = document.getElementById('guestView');
   const dashboardView = document.getElementById('dashboardView');
   const toastEl = document.getElementById('toast');
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+
+  function applyUiTheme(theme) {
+    const mode = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    try {
+      localStorage.setItem('remember_ui_theme', mode);
+    } catch {}
+    if (themeToggleBtn) {
+      const iconEl = themeToggleBtn.querySelector('.theme-toggle-icon');
+      const labelEl = themeToggleBtn.querySelector('.theme-toggle-label');
+      if (iconEl) iconEl.textContent = mode === 'dark' ? '☀️' : '🌙';
+      if (labelEl) labelEl.textContent = mode === 'dark' ? 'Light' : 'Dark';
+    }
+  }
+
+  let initialTheme = 'dark';
+  try {
+    initialTheme = localStorage.getItem('remember_ui_theme') || 'dark';
+  } catch {}
+  applyUiTheme(initialTheme);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyUiTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
 
   // User meta
   const userAvatar = document.getElementById('userAvatar');
@@ -31,18 +59,34 @@
   const textBorderColorPicker = document.getElementById('textBorderColorPicker');
   const textBorderWidthSelect = document.getElementById('textBorderWidthSelect');
   const fontFamilySelect = document.getElementById('fontFamilySelect');
+  const fontSearchInput = document.getElementById('fontSearchInput');
+  const fontPickerList = document.getElementById('fontPickerList');
+  const selectedFontBadge = document.getElementById('selectedFontBadge');
+  const fontSourcePills = document.querySelectorAll('#fontSourcePills .btn-pill');
+  const loadLocalFontsBtn = document.getElementById('loadLocalFontsBtn');
   const fontSizeScaleSelect = document.getElementById('fontSizeScaleSelect');
   const cardThemeSelect = document.getElementById('cardThemeSelect');
   const cardBgColorPicker = document.getElementById('cardBgColorPicker');
   const cardBgOpacitySelect = document.getElementById('cardBgOpacitySelect');
+  const cardBgOpacityValue = document.getElementById('cardBgOpacityValue');
   const borderToggle = document.getElementById('borderToggle');
   const cardBorderColorPicker = document.getElementById('cardBorderColorPicker');
+  const cardBorderTextInput = document.getElementById('cardBorderTextInput');
+  const cardBorderTextBloomToggle = document.getElementById('cardBorderTextBloomToggle');
+  const cardBorderTextColorPicker = document.getElementById('cardBorderTextColorPicker');
+  const cardBorderBloomToggle = document.getElementById('cardBorderBloomToggle');
   const bloomToggle = document.getElementById('bloomToggle');
   const cardGlowColorPicker = document.getElementById('cardGlowColorPicker');
   const shadowToggle = document.getElementById('shadowToggle');
   const cardShadowColorPicker = document.getElementById('cardShadowColorPicker');
   const cardRadiusSelect = document.getElementById('cardRadiusSelect');
   const soundToggle = document.getElementById('soundToggle');
+  const customSoundFileInput = document.getElementById('customSoundFileInput');
+  const customSoundName = document.getElementById('customSoundName');
+  const testSoundBtn = document.getElementById('testSoundBtn');
+  const clearCustomSoundBtn = document.getElementById('clearCustomSoundBtn');
+  const soundVolumeInput = document.getElementById('soundVolumeInput');
+  const soundVolumeValue = document.getElementById('soundVolumeValue');
   const whitelistTagsContainer = document.getElementById('whitelistTagsContainer');
   const newTagInput = document.getElementById('newTagInput');
   const addTagBtn = document.getElementById('addTagBtn');
@@ -65,13 +109,312 @@
   const previewRewardTitle = document.getElementById('previewRewardTitle');
   const resetOverlayBtn = document.getElementById('resetOverlayBtn');
   const sendTestRedeemBtn = document.getElementById('sendTestRedeemBtn');
+  const autoSaveStatus = document.getElementById('autoSaveStatus');
+
+  // Multi-tab elements
+  const tabButtons = document.querySelectorAll('.settings-tab-btn');
+  const tabPanels = document.querySelectorAll('.settings-tab-panel');
 
   let currentUser = null;
   let currentWhitelist = [];
+  let currentCustomSoundData = '';
   let toastTimer = null;
   let lastSkippedRewardTitle = '';
   let dashboardWs = null;
   let cachedTwitchRewards = [];
+  let activeFontSource = 'all';
+  const loadedGoogleFonts = new Set([
+    'Kanit', 'Prompt', 'Mitr', 'Chakra Petch', 'Sarabun', 'Outfit', 'JetBrains Mono',
+  ]);
+
+  const FONT_CATALOG = [
+    // Google Fonts - Thai
+    { name: 'Kanit', source: 'google' },
+    { name: 'Prompt', source: 'google' },
+    { name: 'Mitr', source: 'google' },
+    { name: 'Chakra Petch', source: 'google' },
+    { name: 'Sarabun', source: 'google' },
+    { name: 'Noto Sans Thai', source: 'google' },
+    { name: 'Noto Serif Thai', source: 'google' },
+    { name: 'IBM Plex Sans Thai', source: 'google' },
+    { name: 'IBM Plex Sans Thai Looped', source: 'google' },
+    { name: 'Anuphan', source: 'google' },
+    { name: 'Bai Jamjuree', source: 'google' },
+    { name: 'K2D', source: 'google' },
+    { name: 'Kodchasan', source: 'google' },
+    { name: 'Krub', source: 'google' },
+    { name: 'Mali', source: 'google' },
+    { name: 'Niramit', source: 'google' },
+    { name: 'Pridi', source: 'google' },
+    { name: 'Sriracha', source: 'google' },
+    { name: 'Taviraj', source: 'google' },
+    { name: 'Thasadith', source: 'google' },
+    { name: 'Athiti', source: 'google' },
+    { name: 'Chonburi', source: 'google' },
+    { name: 'Fahkwang', source: 'google' },
+    { name: 'Itim', source: 'google' },
+    { name: 'Pattaya', source: 'google' },
+    { name: 'Charm', source: 'google' },
+    { name: 'Charmonman', source: 'google' },
+    { name: 'KoHo', source: 'google' },
+    { name: 'Srisakdi', source: 'google' },
+    // Google Fonts - Gaming, Display & International
+    { name: 'Outfit', source: 'google' },
+    { name: 'Poppins', source: 'google' },
+    { name: 'Montserrat', source: 'google' },
+    { name: 'Inter', source: 'google' },
+    { name: 'Roboto', source: 'google' },
+    { name: 'Open Sans', source: 'google' },
+    { name: 'Lato', source: 'google' },
+    { name: 'Nunito', source: 'google' },
+    { name: 'Raleway', source: 'google' },
+    { name: 'Plus Jakarta Sans', source: 'google' },
+    { name: 'DM Sans', source: 'google' },
+    { name: 'Manrope', source: 'google' },
+    { name: 'Work Sans', source: 'google' },
+    { name: 'Rubik', source: 'google' },
+    { name: 'Space Grotesk', source: 'google' },
+    { name: 'Syne', source: 'google' },
+    { name: 'Barlow', source: 'google' },
+    { name: 'Oswald', source: 'google' },
+    { name: 'Bebas Neue', source: 'google' },
+    { name: 'Anton', source: 'google' },
+    { name: 'Rajdhani', source: 'google' },
+    { name: 'Orbitron', source: 'google' },
+    { name: 'Audiowide', source: 'google' },
+    { name: 'Righteous', source: 'google' },
+    { name: 'Russo One', source: 'google' },
+    { name: 'Teko', source: 'google' },
+    { name: 'Exo 2', source: 'google' },
+    { name: 'Jura', source: 'google' },
+    { name: 'Bangers', source: 'google' },
+    { name: 'Bungee', source: 'google' },
+    { name: 'Fredoka', source: 'google' },
+    { name: 'Press Start 2P', source: 'google' },
+    { name: 'Silkscreen', source: 'google' },
+    { name: 'VT323', source: 'google' },
+    { name: 'Permanent Marker', source: 'google' },
+    { name: 'Pacifico', source: 'google' },
+    { name: 'Lobster', source: 'google' },
+    { name: 'Caveat', source: 'google' },
+    { name: 'Dancing Script', source: 'google' },
+    { name: 'JetBrains Mono', source: 'google' },
+    { name: 'Fira Code', source: 'google' },
+    { name: 'Source Code Pro', source: 'google' },
+    { name: 'IBM Plex Mono', source: 'google' },
+    // Microsoft / Windows Fonts
+    { name: 'Segoe UI', source: 'microsoft' },
+    { name: 'Segoe UI Variable', source: 'microsoft' },
+    { name: 'Segoe Print', source: 'microsoft' },
+    { name: 'Segoe Script', source: 'microsoft' },
+    { name: 'Tahoma', source: 'microsoft' },
+    { name: 'Leelawadee UI', source: 'microsoft' },
+    { name: 'Cordia New', source: 'microsoft' },
+    { name: 'Angsana New', source: 'microsoft' },
+    { name: 'Browallia New', source: 'microsoft' },
+    { name: 'DilleniaUPC', source: 'microsoft' },
+    { name: 'EucrosiaUPC', source: 'microsoft' },
+    { name: 'FreesiaUPC', source: 'microsoft' },
+    { name: 'IrisUPC', source: 'microsoft' },
+    { name: 'JasmineUPC', source: 'microsoft' },
+    { name: 'KodchiangUPC', source: 'microsoft' },
+    { name: 'LilyUPC', source: 'microsoft' },
+    { name: 'Consolas', source: 'microsoft' },
+    { name: 'Cascadia Code', source: 'microsoft' },
+    { name: 'Courier New', source: 'microsoft' },
+    { name: 'Lucida Console', source: 'microsoft' },
+    { name: 'Calibri', source: 'microsoft' },
+    { name: 'Cambria', source: 'microsoft' },
+    { name: 'Candara', source: 'microsoft' },
+    { name: 'Corbel', source: 'microsoft' },
+    { name: 'Verdana', source: 'microsoft' },
+    { name: 'Trebuchet MS', source: 'microsoft' },
+    { name: 'Arial', source: 'microsoft' },
+    { name: 'Impact', source: 'microsoft' },
+    { name: 'Georgia', source: 'microsoft' },
+    { name: 'Times New Roman', source: 'microsoft' },
+    { name: 'Palatino Linotype', source: 'microsoft' },
+    { name: 'Century Gothic', source: 'microsoft' },
+    { name: 'Franklin Gothic Medium', source: 'microsoft' },
+    { name: 'Comic Sans MS', source: 'microsoft' },
+  ];
+  const LOCAL_ONLY_FONT_NAMES = new Set(
+    FONT_CATALOG.filter((f) => f.source !== 'google').map((f) => f.name)
+  );
+
+  function formatCssFontFamily(fontName) {
+    if (!fontName) return "'Kanit'";
+    return /\s/.test(fontName) ? `"${fontName.replace(/"/g, '')}"` : fontName;
+  }
+
+  function ensureFontLoaded(fontName) {
+    const clean = (fontName || '').trim();
+    if (!clean || LOCAL_ONLY_FONT_NAMES.has(clean) || loadedGoogleFonts.has(clean)) return;
+    loadedGoogleFonts.add(clean);
+    const familyParam = encodeURIComponent(clean).replace(/%20/g, '+');
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${familyParam}:wght@300;400;500;600;700;800&display=swap`;
+    document.head.appendChild(link);
+  }
+
+  async function loadLocalMachineFonts() {
+    if (typeof window.queryLocalFonts !== 'function') {
+      showToast('เบราว์เซอร์นี้ไม่รองรับการดึงฟอนต์จากเครื่อง (แนะนำใช้ Chrome หรือ Edge)');
+      return;
+    }
+
+    if (loadLocalFontsBtn) {
+      loadLocalFontsBtn.disabled = true;
+      loadLocalFontsBtn.textContent = '⏳ กำลังอ่านฟอนต์...';
+    }
+
+    try {
+      const localFonts = await window.queryLocalFonts();
+      const existingLower = new Set(FONT_CATALOG.map((f) => f.name.toLowerCase()));
+      const seenFamilies = new Set();
+      let addedCount = 0;
+
+      for (const f of localFonts) {
+        const family = (f.family || '').trim();
+        if (!family) continue;
+        const lower = family.toLowerCase();
+        if (seenFamilies.has(lower)) continue;
+        seenFamilies.add(lower);
+
+        if (!existingLower.has(lower)) {
+          FONT_CATALOG.push({ name: family, source: 'local' });
+          LOCAL_ONLY_FONT_NAMES.add(family);
+          existingLower.add(lower);
+          addedCount += 1;
+        }
+      }
+
+      if (loadLocalFontsBtn) {
+        loadLocalFontsBtn.textContent = `✓ โหลดแล้ว (${seenFamilies.size} ฟอนต์)`;
+      }
+      showToast(`ดึงฟอนต์จากเครื่องสำเร็จ! พบ ${seenFamilies.size} ฟอนต์ (เพิ่มใหม่ ${addedCount})`);
+      renderFontPicker();
+    } catch (err) {
+      if (loadLocalFontsBtn) {
+        loadLocalFontsBtn.textContent = '🖥️ ดึงฟอนต์จากเครื่อง';
+      }
+      showToast(`ไม่สามารถอ่านฟอนต์จากเครื่องได้: ${err.message}`);
+    } finally {
+      if (loadLocalFontsBtn) {
+        loadLocalFontsBtn.disabled = false;
+      }
+    }
+  }
+
+  function selectFontFamily(fontName, shouldSave = true) {
+    const clean = (fontName || '').trim() || 'Kanit';
+    ensureFontLoaded(clean);
+    if (fontFamilySelect) fontFamilySelect.value = clean;
+    if (selectedFontBadge) selectedFontBadge.textContent = clean;
+    renderFontPicker();
+    updateLivePreview();
+    if (shouldSave) scheduleAutoSave(0);
+  }
+
+  function renderFontPicker() {
+    if (!fontPickerList) return;
+    const query = (fontSearchInput?.value || '').trim();
+    const queryLower = query.toLowerCase();
+    const currentFont = fontFamilySelect?.value || 'Kanit';
+
+    const filtered = FONT_CATALOG.filter((item) => {
+      if (activeFontSource !== 'all' && item.source !== activeFontSource) return false;
+      if (!queryLower) return true;
+      return item.name.toLowerCase().includes(queryLower);
+    });
+
+    fontPickerList.innerHTML = '';
+
+    filtered.forEach((item) => {
+      if (item.source === 'google' && queryLower) {
+        ensureFontLoaded(item.name);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `font-option-btn${item.name === currentFont ? ' active' : ''}`;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(item.name === currentFont));
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'font-option-name';
+      nameSpan.textContent = item.name;
+      nameSpan.style.fontFamily = `${formatCssFontFamily(item.name)}, sans-serif`;
+
+      const tagSpan = document.createElement('span');
+      tagSpan.className = `font-source-tag ${item.source}`;
+      tagSpan.textContent = item.source === 'google' ? 'Google' : (item.source === 'microsoft' ? 'MS' : 'Local');
+
+      btn.appendChild(nameSpan);
+      btn.appendChild(tagSpan);
+      btn.addEventListener('click', () => selectFontFamily(item.name, true));
+      fontPickerList.appendChild(btn);
+    });
+
+    const exactMatch = FONT_CATALOG.some((item) => item.name.toLowerCase() === queryLower);
+    if (query && !exactMatch && activeFontSource !== 'microsoft') {
+      const customBtn = document.createElement('button');
+      customBtn.type = 'button';
+      customBtn.className = 'font-option-btn font-custom-btn';
+      customBtn.textContent = `+ ดึงฟอนต์ "${query}" จาก Google Fonts`;
+      customBtn.addEventListener('click', () => selectFontFamily(query, true));
+      fontPickerList.appendChild(customBtn);
+    }
+
+    if (fontPickerList.children.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'hint-text';
+      empty.textContent = 'ไม่พบฟอนต์ที่ค้นหา';
+      fontPickerList.appendChild(empty);
+    }
+  }
+
+  let autoSaveTimer = null;
+  let isSaving = false;
+  let pendingSave = false;
+
+  function switchTab(tabName) {
+    tabButtons.forEach((btn) => {
+      const isActive = btn.getAttribute('data-tab') === tabName;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    });
+    tabPanels.forEach((panel) => {
+      const isActive = panel.getAttribute('data-tab-panel') === tabName;
+      panel.classList.toggle('active', isActive);
+      panel.hidden = !isActive;
+    });
+  }
+
+  tabButtons.forEach((btn, index) => {
+    btn.addEventListener('click', () => {
+      switchTab(btn.getAttribute('data-tab'));
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      const nextIndex = (index + dir + tabButtons.length) % tabButtons.length;
+      const nextBtn = tabButtons[nextIndex];
+      nextBtn.focus();
+      switchTab(nextBtn.getAttribute('data-tab'));
+    });
+  });
+
+  function setAutoSaveStatus(state, text) {
+    if (!autoSaveStatus) return;
+    autoSaveStatus.classList.remove('saving', 'error');
+    if (state === 'saving' || state === 'error') {
+      autoSaveStatus.classList.add(state);
+    }
+    const textEl = autoSaveStatus.querySelector('.autosave-text');
+    if (textEl) textEl.textContent = text;
+  }
 
   const THEME_PRESETS = {
     purple: { bg: '#1c1030', opacity: '0.94', border: '#c4b5fd', glow: '#a855f7', shadow: '#000000', radius: '16px' },
@@ -159,7 +502,11 @@
       pill.classList.toggle('active', pill.getAttribute('data-width') === currentWidth);
     });
 
-    if (fontFamilySelect) fontFamilySelect.value = currentUser.fontFamily || 'Kanit';
+    const initialFont = currentUser.fontFamily || 'Kanit';
+    ensureFontLoaded(initialFont);
+    if (fontFamilySelect) fontFamilySelect.value = initialFont;
+    if (selectedFontBadge) selectedFontBadge.textContent = initialFont;
+    renderFontPicker();
     if (fontSizeScaleSelect) fontSizeScaleSelect.value = String(currentUser.fontSizeScale || 1.0);
     if (cardThemeSelect) cardThemeSelect.value = currentUser.cardTheme || 'custom';
     if (cardBgColorPicker) cardBgColorPicker.value = currentUser.cardBgColor || '#1c1030';
@@ -168,6 +515,10 @@
     const isBorderOn = currentUser.borderEnabled !== false && currentUser.cardBorderColor !== 'transparent';
     if (borderToggle) borderToggle.checked = isBorderOn;
     if (cardBorderColorPicker) cardBorderColorPicker.value = (currentUser.cardBorderColor && currentUser.cardBorderColor !== 'transparent') ? currentUser.cardBorderColor : '#c4b5fd';
+    if (cardBorderTextInput) cardBorderTextInput.value = currentUser.cardBorderText || '';
+    if (cardBorderTextBloomToggle) cardBorderTextBloomToggle.checked = currentUser.cardBorderTextBloom !== false;
+    if (cardBorderTextColorPicker) cardBorderTextColorPicker.value = currentUser.cardBorderTextColor || currentUser.cardBorderColor || '#c4b5fd';
+    if (cardBorderBloomToggle) cardBorderBloomToggle.checked = Boolean(currentUser.cardBorderBloom);
 
     const isBloomOn = currentUser.bloomEnabled !== false && currentUser.cardGlowColor !== 'transparent';
     if (bloomToggle) bloomToggle.checked = isBloomOn;
@@ -179,6 +530,9 @@
 
     if (cardRadiusSelect) cardRadiusSelect.value = currentUser.cardRadius || '16px';
     if (soundToggle) soundToggle.checked = Boolean(currentUser.soundEnabled);
+    currentCustomSoundData = currentUser.customSoundData || '';
+    if (soundVolumeInput) soundVolumeInput.value = String(currentUser.soundVolume ?? 0.7);
+    updateSoundUI(currentCustomSoundData ? 'เสียงที่บันทึกไว้ (Custom Audio)' : '');
 
     renderTags();
     updateLivePreview();
@@ -216,6 +570,7 @@
         renderTags();
         updateTwitchRewardChips();
         updateLivePreview();
+        scheduleAutoSave(0);
       });
 
       tag.appendChild(text);
@@ -232,6 +587,7 @@
       renderTags();
       updateTwitchRewardChips();
       updateLivePreview();
+      scheduleAutoSave(0);
     }
     newTagInput.value = '';
   }
@@ -250,6 +606,7 @@
       const color = chip.getAttribute('data-color');
       if (atColorPicker) atColorPicker.value = color;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -258,6 +615,7 @@
       const color = chip.getAttribute('data-color');
       if (viewerColorPicker) viewerColorPicker.value = color;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -266,6 +624,7 @@
       const color = chip.getAttribute('data-color');
       if (hashColorPicker) hashColorPicker.value = color;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -274,6 +633,7 @@
       const color = chip.getAttribute('data-color');
       if (rewardColorPicker) rewardColorPicker.value = color;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -288,6 +648,7 @@
         if (textBorderColorPicker) textBorderColorPicker.value = color;
       }
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -298,6 +659,7 @@
       if (cardBgColorPicker) cardBgColorPicker.value = color;
       if (cardThemeSelect) cardThemeSelect.value = 'custom';
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -312,6 +674,7 @@
       }
       if (cardThemeSelect) cardThemeSelect.value = 'custom';
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -326,6 +689,7 @@
       }
       if (cardThemeSelect) cardThemeSelect.value = 'custom';
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -340,41 +704,84 @@
       }
       if (cardThemeSelect) cardThemeSelect.value = 'custom';
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
   // Custom theme controls change -> switch theme to 'custom'
-  function onCustomCardStyleChange() {
+  function onCustomCardStyleChange(delay = 250) {
     if (cardThemeSelect && cardThemeSelect.value !== 'custom') {
       cardThemeSelect.value = 'custom';
     }
     updateLivePreview();
+    scheduleAutoSave(delay);
   }
 
-  if (cardBgColorPicker) cardBgColorPicker.addEventListener('input', onCustomCardStyleChange);
-  if (cardBgOpacitySelect) cardBgOpacitySelect.addEventListener('change', onCustomCardStyleChange);
-  if (borderToggle) borderToggle.addEventListener('change', onCustomCardStyleChange);
+  if (cardBgColorPicker) cardBgColorPicker.addEventListener('input', () => onCustomCardStyleChange(250));
+  if (cardBgOpacitySelect) cardBgOpacitySelect.addEventListener('input', () => onCustomCardStyleChange(200));
+  if (borderToggle) borderToggle.addEventListener('change', () => onCustomCardStyleChange(0));
   if (cardBorderColorPicker) {
     cardBorderColorPicker.addEventListener('input', () => {
       if (borderToggle) borderToggle.checked = true;
-      onCustomCardStyleChange();
+      onCustomCardStyleChange(250);
     });
   }
-  if (bloomToggle) bloomToggle.addEventListener('change', onCustomCardStyleChange);
+  if (cardBorderTextInput) {
+    cardBorderTextInput.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(300);
+    });
+  }
+  if (cardBorderTextBloomToggle) {
+    cardBorderTextBloomToggle.addEventListener('change', () => {
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  }
+  if (cardBorderBloomToggle) {
+    cardBorderBloomToggle.addEventListener('change', () => {
+      if (borderToggle) borderToggle.checked = true;
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  }
+  if (cardBorderTextColorPicker) {
+    cardBorderTextColorPicker.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(250);
+    });
+  }
+  document.querySelectorAll('.card-border-text-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const color = chip.getAttribute('data-color');
+      if (cardBorderTextColorPicker) cardBorderTextColorPicker.value = color;
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  });
+  document.querySelectorAll('.btn-preset-border-text').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-border-text') || '';
+      if (cardBorderTextInput) cardBorderTextInput.value = val;
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  });
+  if (bloomToggle) bloomToggle.addEventListener('change', () => onCustomCardStyleChange(0));
   if (cardGlowColorPicker) {
     cardGlowColorPicker.addEventListener('input', () => {
       if (bloomToggle) bloomToggle.checked = true;
-      onCustomCardStyleChange();
+      onCustomCardStyleChange(250);
     });
   }
-  if (shadowToggle) shadowToggle.addEventListener('change', onCustomCardStyleChange);
+  if (shadowToggle) shadowToggle.addEventListener('change', () => onCustomCardStyleChange(0));
   if (cardShadowColorPicker) {
     cardShadowColorPicker.addEventListener('input', () => {
       if (shadowToggle) shadowToggle.checked = true;
-      onCustomCardStyleChange();
+      onCustomCardStyleChange(250);
     });
   }
-  if (cardRadiusSelect) cardRadiusSelect.addEventListener('change', onCustomCardStyleChange);
+  if (cardRadiusSelect) cardRadiusSelect.addEventListener('change', () => onCustomCardStyleChange(0));
 
   // Real-time preview updates for text, prefix, modes and colors
   document.querySelectorAll('.btn-preset-prefix').forEach((btn) => {
@@ -382,21 +789,63 @@
       const p = btn.getAttribute('data-prefix');
       if (rewardPrefixInput) rewardPrefixInput.value = p;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
-  if (rewardPrefixInput) rewardPrefixInput.addEventListener('input', updateLivePreview);
-  if (rewardTextModeSelect) rewardTextModeSelect.addEventListener('change', updateLivePreview);
-  if (customRewardTextInput) customRewardTextInput.addEventListener('input', updateLivePreview);
-  if (atColorPicker) atColorPicker.addEventListener('input', updateLivePreview);
-  if (viewerColorPicker) viewerColorPicker.addEventListener('input', updateLivePreview);
-  if (hashColorPicker) hashColorPicker.addEventListener('input', updateLivePreview);
-  if (rewardColorPicker) rewardColorPicker.addEventListener('input', updateLivePreview);
-  if (textBorderToggle) textBorderToggle.addEventListener('change', updateLivePreview);
+  if (rewardPrefixInput) {
+    rewardPrefixInput.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(300);
+    });
+  }
+  if (rewardTextModeSelect) {
+    rewardTextModeSelect.addEventListener('change', () => {
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  }
+  if (customRewardTextInput) {
+    customRewardTextInput.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(300);
+    });
+  }
+  if (atColorPicker) {
+    atColorPicker.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(250);
+    });
+  }
+  if (viewerColorPicker) {
+    viewerColorPicker.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(250);
+    });
+  }
+  if (hashColorPicker) {
+    hashColorPicker.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(250);
+    });
+  }
+  if (rewardColorPicker) {
+    rewardColorPicker.addEventListener('input', () => {
+      updateLivePreview();
+      scheduleAutoSave(250);
+    });
+  }
+  if (textBorderToggle) {
+    textBorderToggle.addEventListener('change', () => {
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  }
   if (textBorderColorPicker) {
     textBorderColorPicker.addEventListener('input', () => {
       if (textBorderToggle) textBorderToggle.checked = true;
       updateLivePreview();
+      scheduleAutoSave(250);
     });
   }
   // Text border width pills
@@ -408,6 +857,7 @@
       if (textBorderWidthSelect) textBorderWidthSelect.value = width;
       if (textBorderToggle) textBorderToggle.checked = true;
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   });
 
@@ -418,10 +868,169 @@
         pill.classList.toggle('active', pill.getAttribute('data-width') === val);
       });
       updateLivePreview();
+      scheduleAutoSave(0);
     });
   }
-  if (fontFamilySelect) fontFamilySelect.addEventListener('change', updateLivePreview);
-  if (fontSizeScaleSelect) fontSizeScaleSelect.addEventListener('change', updateLivePreview);
+  if (fontSearchInput) {
+    fontSearchInput.addEventListener('input', renderFontPicker);
+    fontSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const firstBtn = fontPickerList?.querySelector('.font-option-btn');
+        if (firstBtn) firstBtn.click();
+      }
+    });
+  }
+  fontSourcePills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      fontSourcePills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeFontSource = pill.getAttribute('data-source') || 'all';
+      renderFontPicker();
+    });
+  });
+  if (loadLocalFontsBtn) {
+    loadLocalFontsBtn.addEventListener('click', loadLocalMachineFonts);
+  }
+  if (fontSizeScaleSelect) {
+    fontSizeScaleSelect.addEventListener('change', () => {
+      updateLivePreview();
+      scheduleAutoSave(0);
+    });
+  }
+  function updateSoundUI(labelOverride = '') {
+    const rawVol = parseFloat(soundVolumeInput?.value ?? '0.7');
+    const vol = Number.isFinite(rawVol) ? Math.min(1, Math.max(0, rawVol)) : 0.7;
+    const pct = Math.round(vol * 100);
+    if (soundVolumeInput) soundVolumeInput.style.setProperty('--range-progress', `${pct}%`);
+    if (soundVolumeValue) soundVolumeValue.textContent = `${pct}%`;
+
+    const hasCustom = Boolean(currentCustomSoundData);
+    if (customSoundName) {
+      if (hasCustom) {
+        customSoundName.textContent = labelOverride || 'ไฟล์เสียงกำหนดเอง ✓';
+      } else {
+        customSoundName.textContent = 'เสียงเริ่มต้น (กริ่งใส)';
+      }
+    }
+    if (clearCustomSoundBtn) {
+      clearCustomSoundBtn.classList.toggle('hidden', !hasCustom);
+    }
+  }
+
+  function playDefaultChime(volume = 0.7) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const peakGain = Math.max(0.001, 0.16 * volume);
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+
+      gain.gain.setValueAtTime(peakGain, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.6);
+    } catch {}
+  }
+
+  function playNotificationPreview() {
+    const rawVol = parseFloat(soundVolumeInput?.value ?? '0.7');
+    const vol = Number.isFinite(rawVol) ? Math.min(1, Math.max(0, rawVol)) : 0.7;
+    if (currentCustomSoundData) {
+      const audio = new Audio(currentCustomSoundData);
+      audio.volume = vol;
+      audio.play().catch(() => playDefaultChime(vol));
+    } else {
+      playDefaultChime(vol);
+    }
+  }
+
+  if (soundToggle) {
+    soundToggle.addEventListener('change', () => {
+      scheduleAutoSave(0);
+    });
+  }
+  if (soundVolumeInput) {
+    soundVolumeInput.addEventListener('input', () => {
+      updateSoundUI();
+      scheduleAutoSave(200);
+    });
+  }
+  if (testSoundBtn) {
+    testSoundBtn.addEventListener('click', playNotificationPreview);
+  }
+  if (clearCustomSoundBtn) {
+    clearCustomSoundBtn.addEventListener('click', () => {
+      currentCustomSoundData = '';
+      if (customSoundFileInput) customSoundFileInput.value = '';
+      updateSoundUI();
+      scheduleAutoSave(0);
+      showToast('เปลี่ยนกลับเป็นเสียงเริ่มต้นแล้ว');
+    });
+  }
+  if (customSoundFileInput) {
+    customSoundFileInput.addEventListener('change', () => {
+      const file = customSoundFileInput.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('audio/')) {
+        showToast('กรุณาเลือกไฟล์เสียง (.mp3, .wav, .ogg)');
+        customSoundFileInput.value = '';
+        return;
+      }
+      if (file.size > 500 * 1024) {
+        showToast('ไฟล์เสียงต้องมีขนาดไม่เกิน 500KB เพื่อไม่ให้หนัก Server');
+        customSoundFileInput.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') return;
+        currentCustomSoundData = reader.result;
+        updateSoundUI(`${file.name} ✓`);
+        playNotificationPreview();
+        scheduleAutoSave(0);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fillEdgeItems(edgeEl, text, count) {
+    if (!edgeEl) return;
+    edgeEl.innerHTML = '';
+    for (let i = 0; i < count; i += 1) {
+      const span = document.createElement('span');
+      span.className = 'border-text-item';
+      span.textContent = text;
+      edgeEl.appendChild(span);
+    }
+  }
+
+  function applyCardBorderText(cardEl, rawText, colorHex, _gapPx = 16, bloomEnabled = true) {
+    if (!cardEl) return;
+    const text = (rawText || '').trim();
+    const hasText = Boolean(text);
+    cardEl.classList.toggle('has-border-text', hasText);
+    cardEl.classList.toggle('has-border-text-bloom', hasText && Boolean(bloomEnabled));
+    if (!hasText) return;
+
+    const effectiveColor = colorHex && colorHex !== 'transparent' ? colorHex : '#c4b5fd';
+    cardEl.style.setProperty('--card-border-text-color', effectiveColor);
+
+    fillEdgeItems(cardEl.querySelector('.border-text-top'), text, 14);
+    fillEdgeItems(cardEl.querySelector('.border-text-bottom'), text, 14);
+    fillEdgeItems(cardEl.querySelector('.border-text-left'), text, 4);
+    fillEdgeItems(cardEl.querySelector('.border-text-right'), text, 4);
+  }
 
   function updateLivePreview() {
     const atColor = atColorPicker?.value || '#fbbf24';
@@ -429,6 +1038,7 @@
     const hashColor = hashColorPicker?.value || '#c4b5fd';
     const rewardColor = rewardColorPicker?.value || '#ffffff';
     const fontFamily = fontFamilySelect?.value || 'Kanit';
+    ensureFontLoaded(fontFamily);
     const fontScale = fontSizeScaleSelect?.value || '1.0';
     const theme = cardThemeSelect?.value || 'purple';
 
@@ -438,7 +1048,11 @@
     const sampleReward = currentWhitelist.length > 0 ? currentWhitelist[0] : 'แต้มตัวอย่าง (Channel Point)';
 
     const bgColor = cardBgColorPicker?.value || '#1c1030';
-    const bgOpacity = parseFloat(cardBgOpacitySelect?.value ?? '0.94');
+    const rawOpacity = parseFloat(cardBgOpacitySelect?.value ?? '0.94');
+    const bgOpacity = Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0, rawOpacity)) : 0.94;
+    const opacityPercent = Math.round(bgOpacity * 100);
+    if (cardBgOpacitySelect) cardBgOpacitySelect.style.setProperty('--range-progress', `${opacityPercent}%`);
+    if (cardBgOpacityValue) cardBgOpacityValue.textContent = `${opacityPercent}%`;
     const isBorderEnabled = Boolean(borderToggle?.checked);
     const borderColor = isBorderEnabled ? (cardBorderColorPicker?.value || '#c4b5fd') : 'transparent';
     const isBloomEnabled = Boolean(bloomToggle?.checked);
@@ -447,7 +1061,7 @@
     const shadowColor = isShadowEnabled ? (cardShadowColorPicker?.value || '#000000') : 'transparent';
     const radius = cardRadiusSelect?.value || '16px';
 
-    previewCard.style.setProperty('--overlay-font', fontFamily);
+    previewCard.style.setProperty('--overlay-font', formatCssFontFamily(fontFamily));
     previewCard.style.setProperty('--overlay-scale', fontScale);
     previewCard.style.setProperty('--badge-color', atColor);
     previewCard.style.setProperty('--at-color', atColor);
@@ -534,7 +1148,25 @@
       previewCard.style.setProperty('--text-border-width', '0px');
     }
 
-    previewCard.className = `redeem-card theme-${theme} first-redeemer${!isBorderEnabled || borderColor === 'transparent' ? ' no-border' : ''}${!isBloomEnabled || glowColor === 'transparent' ? ' no-bloom' : ''}${!isShadowEnabled || shadowColor === 'transparent' ? ' no-shadow' : ''}${bgOpacity === 0 ? ' transparent-bg' : ''}${isTextBorderEnabled && textBorderColor !== 'transparent' ? ' has-text-border' : ' no-text-border'}`;
+    const borderText = cardBorderTextInput?.value?.trim() || '';
+    const borderTextGap = 16;
+
+    const isCardBorderBloom = Boolean(cardBorderBloomToggle?.checked) && isBorderEnabled && borderColor !== 'transparent';
+    if (isCardBorderBloom) {
+      previewCard.style.setProperty('--card-border-bloom-color', hexToRgba(borderColor, 0.9));
+      previewCard.style.setProperty('--card-border-bloom-glow', hexToRgba(borderColor, 0.75));
+      previewCard.style.setProperty('--card-border-bloom-inset', hexToRgba(borderColor, 0.4));
+    } else {
+      previewCard.style.removeProperty('--card-border-bloom-color');
+      previewCard.style.removeProperty('--card-border-bloom-glow');
+      previewCard.style.removeProperty('--card-border-bloom-inset');
+    }
+
+    const isBorderTextBloom = Boolean(cardBorderTextBloomToggle?.checked);
+    const borderTextColor = cardBorderTextColorPicker?.value || '#c4b5fd';
+    previewCard.className = `redeem-card theme-${theme} first-redeemer${!isBorderEnabled || borderColor === 'transparent' ? ' no-border' : ''}${isCardBorderBloom ? ' has-border-bloom' : ''}${!isBloomEnabled || glowColor === 'transparent' ? ' no-bloom' : ''}${!isShadowEnabled || shadowColor === 'transparent' ? ' no-shadow' : ''}${bgOpacity === 0 ? ' transparent-bg' : ''}${isTextBorderEnabled && textBorderColor !== 'transparent' ? ' has-text-border' : ' no-text-border'}`;
+    const radiusPx = parseFloat(radius) || 16;
+    applyCardBorderText(previewCard, borderText, borderTextColor, borderTextGap, isBorderTextBloom, radiusPx);
 
     let displayTitle = sampleReward;
     if (mode === 'custom') {
@@ -602,10 +1234,7 @@
     }
   });
 
-  // Save Settings
-  settingsForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-
+  function buildSettingsPayload() {
     const isTextBorderEnabled = Boolean(textBorderToggle?.checked);
     const textBorderColor = isTextBorderEnabled ? (textBorderColorPicker?.value || '#000000') : 'transparent';
     const textBorderWidth = textBorderWidthSelect?.value || '2px';
@@ -617,7 +1246,7 @@
     const isShadowEnabled = Boolean(shadowToggle?.checked);
     const shadowColor = isShadowEnabled ? (cardShadowColorPicker?.value || '#000000') : 'transparent';
 
-    const payload = {
+    return {
       badgeText: badgeTextInput?.value?.trim() || '👑 1ST REDEEMER',
       badgeColor: atColorPicker?.value || '#fbbf24',
       badgeBgColor: 'rgba(245, 158, 11, 0.22)',
@@ -641,29 +1270,74 @@
       cardBgColor: cardBgColorPicker?.value || '#1c1030',
       cardBgOpacity: parseFloat(cardBgOpacitySelect?.value || '0.94'),
       cardBorderColor: borderColor,
+      cardBorderText: cardBorderTextInput?.value?.trim() || '',
+      cardBorderTextBloom: Boolean(cardBorderTextBloomToggle?.checked),
+      cardBorderTextColor: cardBorderTextColorPicker?.value || '#c4b5fd',
+      cardBorderBloom: Boolean(cardBorderBloomToggle?.checked),
       cardGlowColor: glowColor,
       cardRadius: cardRadiusSelect?.value || '16px',
       soundEnabled: Boolean(soundToggle?.checked),
+      customSoundData: currentCustomSoundData,
+      soundVolume: parseFloat(soundVolumeInput?.value ?? '0.7'),
       whitelistWords: currentWhitelist,
     };
+  }
+
+  function scheduleAutoSave(delay = 250) {
+    if (!currentUser) return;
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    setAutoSaveStatus('saving', 'กำลังบันทึกอัตโนมัติ...');
+    autoSaveTimer = setTimeout(() => {
+      autoSaveTimer = null;
+      saveSettings({ silent: true });
+    }, delay);
+  }
+
+  async function saveSettings({ silent = true } = {}) {
+    if (isSaving) {
+      pendingSave = true;
+      return;
+    }
+
+    isSaving = true;
+    setAutoSaveStatus('saving', 'กำลังบันทึกอัตโนมัติ...');
+    if (!silent) showToast('กำลังบันทึกการตั้งค่า...');
 
     try {
-      showToast('กำลังบันทึกการตั้งค่า...');
       const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(buildSettingsPayload()),
       });
 
       const data = await res.json();
       if (data.success) {
-        showToast('บันทึกการตั้งค่าสำเร็จ! หน้าจอ OBS จะอัปเดตทันที');
+        setAutoSaveStatus('saved', 'บันทึกอัตโนมัติแล้ว ✓');
+        if (!silent) showToast('บันทึกการตั้งค่าสำเร็จ! หน้าจอ OBS จะอัปเดตทันที');
       } else {
+        setAutoSaveStatus('error', `บันทึกไม่สำเร็จ: ${data.error}`);
         showToast(`บันทึกไม่สำเร็จ: ${data.error}`);
       }
     } catch (err) {
+      setAutoSaveStatus('error', 'บันทึกอัตโนมัติไม่สำเร็จ');
       showToast(`Error: ${err.message}`);
+    } finally {
+      isSaving = false;
+      if (pendingSave) {
+        pendingSave = false;
+        saveSettings({ silent: true });
+      }
     }
+  }
+
+  // Save Settings (fallback if form is submitted manually)
+  settingsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = null;
+    }
+    saveSettings({ silent: false });
   });
 
   // Test Redemption
@@ -730,7 +1404,8 @@
         updateTwitchRewardChips();
         updateLivePreview();
         skippedAlertBanner.classList.add('hidden');
-        showToast(`เพิ่ม "${lastSkippedRewardTitle}" ลง Whitelist แล้ว! อย่าลืมกดบันทึกการตั้งค่า`);
+        scheduleAutoSave(0);
+        showToast(`เพิ่ม "${lastSkippedRewardTitle}" ลง Whitelist และบันทึกแล้ว!`);
       }
     });
   }
@@ -797,6 +1472,7 @@
         renderTags();
         updateTwitchRewardChips();
         updateLivePreview();
+        scheduleAutoSave(0);
       });
 
       twitchRewardsList.appendChild(chip);
