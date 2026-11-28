@@ -33,6 +33,11 @@ export const config = {
     webhookSecret: process.env.TWITCH_WEBHOOK_SECRET?.trim() || process.env.TWITCH_CLIENT_SECRET?.trim() || 'remember_overlay_webhook_secret',
     webhookCallbackUrl: process.env.TWITCH_WEBHOOK_CALLBACK_URL?.trim() || '',
   },
+  overlayTokenSecret:
+    process.env.OVERLAY_TOKEN_SECRET?.trim() ||
+    process.env.TWITCH_WEBHOOK_SECRET?.trim() ||
+    process.env.TWITCH_CLIENT_SECRET?.trim() ||
+    'remember_overlay_token_secret',
   obs: {
     url: process.env.OBS_WS_URL?.trim() || 'ws://127.0.0.1:4455',
     password: process.env.OBS_WS_PASSWORD || '',
