@@ -233,6 +233,7 @@ export class TwitchEventSub extends EventEmitter {
     super();
     this.userConnections = new Map(); // userId -> UserEventSubConnection
     this.userSubscriptions = new Map(); // userId -> Array of subscription status objects
+    this.lastWebhookRepairAt = new Map(); // userId -> timestamp ms
   }
 
   handleNotification(metadata, payload) {
@@ -292,6 +293,11 @@ export class TwitchEventSub extends EventEmitter {
       const expBuf = Buffer.from(expectedSignature);
       if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
         console.warn('[Twitch EventSub Webhook] Invalid signature received');
+        const broadcasterId = req.body?.subscription?.condition?.broadcaster_user_id;
+        const callbackUrl = req.body?.subscription?.transport?.callback || config.twitch.webhookCallbackUrl;
+        if (broadcasterId && callbackUrl) {
+          this.repairWebhookSubscriptions(broadcasterId, callbackUrl);
+        }
         return res.status(403).send('Forbidden: Invalid signature');
       }
     } catch (err) {
@@ -316,6 +322,45 @@ export class TwitchEventSub extends EventEmitter {
     }
 
     return res.status(200).end();
+  }
+
+  async repairWebhookSubscriptions(broadcasterId, callbackUrl) {
+    const now = Date.now();
+    const lastAttempt = this.lastWebhookRepairAt.get(broadcasterId) || 0;
+    if (now - lastAttempt < 60000) return;
+    this.lastWebhookRepairAt.set(broadcasterId, now);
+
+    try {
+      const appToken = await twitchOAuth.getAppAccessToken();
+      const listRes = await fetch(`https://api.twitch.tv/helix/eventsub/subscriptions?user_id=${encodeURIComponent(broadcasterId)}`, {
+        headers: {
+          'Client-Id': config.twitch.clientId,
+          Authorization: `Bearer ${appToken}`,
+        },
+      });
+      if (!listRes.ok) return;
+
+      const listData = await listRes.json();
+      const staleSubs = (listData.data || []).filter(
+        (s) => s.transport?.method === 'webhook' && s.transport?.callback === callbackUrl
+      );
+      if (staleSubs.length === 0) return;
+
+      console.log(`[Twitch Webhook] Secret mismatch detected for ${broadcasterId}. Recreating ${staleSubs.length} subscription(s)...`);
+      for (const s of staleSubs) {
+        await fetch(`https://api.twitch.tv/helix/eventsub/subscriptions?id=${encodeURIComponent(s.id)}`, {
+          method: 'DELETE',
+          headers: {
+            'Client-Id': config.twitch.clientId,
+            Authorization: `Bearer ${appToken}`,
+          },
+        });
+      }
+
+      await this.subscribeUserWebhook({ id: broadcasterId, login: broadcasterId }, callbackUrl);
+    } catch (err) {
+      console.error('[Twitch Webhook] Failed to repair stale subscriptions:', err.message);
+    }
   }
 
   async subscribeUserWebhook(user, callbackUrl) {
