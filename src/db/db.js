@@ -121,15 +121,6 @@ try {
   console.warn('[DB Migration] Whitelist migration note:', err.message);
 }
 
-function deriveStableOverlayToken(userId) {
-  const hmac = crypto
-    .createHmac('sha256', config.overlayTokenSecret)
-    .update(`overlay:${userId}`)
-    .digest('hex')
-    .slice(0, 32);
-  return `usr_${hmac}`;
-}
-
 export const userRepo = {
   findUserById(id) {
     const stmt = db.prepare('SELECT * FROM users WHERE id = ?');
@@ -174,7 +165,7 @@ export const userRepo = {
       );
       return this.findUserById(userData.id);
     } else {
-      const overlayToken = deriveStableOverlayToken(userData.id);
+      const overlayToken = `usr_${crypto.randomBytes(16).toString('hex')}`;
       const defaultWhitelist = '[]';
       const stmt = db.prepare(`
         INSERT INTO users (

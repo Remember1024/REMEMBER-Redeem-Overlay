@@ -69,20 +69,6 @@ async function runAsyncTest(description, fn) {
     assert.deepStrictEqual(whitelist1, []);
   });
 
-  runTest('Recreating user after DB wipe produces the exact same deterministic overlay token', () => {
-    const tokenBeforeWipe = user2.overlay_token;
-    db.prepare('DELETE FROM users WHERE id = ?').run(user2.id);
-    const recreated = userRepo.upsertUser({
-      id: user2.id,
-      login: user2.login,
-      displayName: user2.display_name,
-      accessToken: 'token_202_new',
-      refreshToken: 'refresh_202_new',
-    });
-    assert.strictEqual(recreated.overlay_token, tokenBeforeWipe, 'Overlay token must remain stable across DB wipes/redeploys');
-    user2 = recreated;
-  });
-
   // Test 2: Custom Badge, Colors, Fonts, Sizes, Theme & Custom Card Properties per User
   runTest('Update custom badge text, colors, font family, scale, theme, custom card properties, and whitelist for User 1 without affecting User 2', () => {
     const updatedUser1 = userRepo.updateUserSettings(user1.id, {
