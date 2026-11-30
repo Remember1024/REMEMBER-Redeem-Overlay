@@ -1533,6 +1533,19 @@
     };
   }
 
+  // Copy Discord handle button
+  const copyDiscordHandleBtn = document.getElementById('copyDiscordHandleBtn');
+  if (copyDiscordHandleBtn) {
+    copyDiscordHandleBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('flos_01');
+        showToast('คัดลอก Discord: flos_01 แล้ว!');
+      } catch {
+        showToast('Discord: flos_01');
+      }
+    });
+  }
+
   // Logout
   logoutBtn.addEventListener('click', async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
