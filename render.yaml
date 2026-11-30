@@ -3,7 +3,7 @@ services:
     name: remember-redeem-overlay
     runtime: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm install && node scripts/notify-discord.js
     startCommand: npm start
     envVars:
       - key: PORT
@@ -16,4 +16,8 @@ services:
         sync: false
       - key: TWITCH_REDIRECT_URI
         sync: false
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: DISCORD_MENTION
+        value: "@everyone"
 
