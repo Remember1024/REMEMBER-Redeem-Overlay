@@ -1,0 +1,27 @@
+name: Notify Discord on Deploy
+
+on:
+  push:
+    branches:
+      - Twitch-badge
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Send Discord deploy notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_MENTION: ${{ vars.DISCORD_MENTION || '@everyone' }}
+          RENDER_GIT_COMMIT: ${{ github.sha }}
+        run: node scripts/notify-discord.js
+
