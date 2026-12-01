@@ -37,6 +37,10 @@ export const config = {
     url: process.env.OBS_WS_URL?.trim() || 'ws://127.0.0.1:4455',
     password: process.env.OBS_WS_PASSWORD || '',
   },
+  db: {
+    tursoUrl: process.env.TURSO_DATABASE_URL?.trim() || '',
+    tursoAuthToken: process.env.TURSO_AUTH_TOKEN?.trim() || '',
+  },
   paths: {
     rootDir,
     dataDir,

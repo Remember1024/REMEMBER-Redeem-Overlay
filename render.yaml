@@ -20,4 +20,8 @@ services:
         sync: false
       - key: DISCORD_MENTION
         value: "@everyone"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
 

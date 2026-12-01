@@ -22,70 +22,82 @@ export class TwitchMultiUserManager extends EventEmitter {
 
   setupListeners() {
     // Handle incoming Channel Points Redemption
-    twitchEventSub.on('redemption', ({ broadcasterId, redemption }) => {
-      const user = userRepo.findUserById(broadcasterId);
-      if (!user) {
-        this.addLog(`⚠️ ได้รับแต้มจาก broadcasterId=${broadcasterId} แต่ไม่พบ user ในฐานข้อมูล`);
-        return;
-      }
-
-      // Check User's Custom Whitelist
-      let whitelist = [];
+    twitchEventSub.on('redemption', async ({ broadcasterId, redemption }) => {
       try {
-        whitelist = JSON.parse(user.whitelist_words || '[]');
-      } catch {}
+        const user = await userRepo.findUserById(broadcasterId);
+        if (!user) {
+          this.addLog(`⚠️ ได้รับแต้มจาก broadcasterId=${broadcasterId} แต่ไม่พบ user ในฐานข้อมูล`);
+          return;
+        }
 
-      const cleanReward = String(redemption.rewardTitle || '').trim().toLowerCase();
-      // Match if whitelist is empty OR exact/substring match
-      const isAllowed = whitelist.length === 0 || whitelist.some((w) => {
-        const cleanW = String(w).trim().toLowerCase();
-        return cleanReward === cleanW || cleanReward.includes(cleanW) || cleanW.includes(cleanReward);
-      });
+        // Check User's Custom Whitelist
+        let whitelist = [];
+        try {
+          whitelist = JSON.parse(user.whitelist_words || '[]');
+        } catch {}
 
-      if (!isAllowed) {
-        this.addLog(`⚠️ ข้ามแต้ม "${redemption.rewardTitle}" ของ @${user.login} (ไม่ตรงกับ Whitelist: ${JSON.stringify(whitelist)})`);
-        broadcaster.broadcastToUser(broadcasterId, 'SKIPPED_REDEMPTION', {
-          rewardTitle: redemption.rewardTitle,
-          displayName: redemption.displayName,
-          whitelist,
-          timestamp: new Date().toISOString(),
+        const cleanReward = String(redemption.rewardTitle || '').trim().toLowerCase();
+        // Match if whitelist is empty OR exact/substring match
+        const isAllowed = whitelist.length === 0 || whitelist.some((w) => {
+          const cleanW = String(w).trim().toLowerCase();
+          return cleanReward === cleanW || cleanReward.includes(cleanW) || cleanW.includes(cleanReward);
         });
-        return;
-      }
 
-      this.addLog(`🎉 รับแต้มสำเร็จ @${user.login}: ${redemption.displayName} แลก "${redemption.rewardTitle}"`);
-      const formatted = sessionRepo.setLatestRedemption(broadcasterId, redemption);
-      broadcaster.broadcastRedemption(broadcasterId, formatted);
+        if (!isAllowed) {
+          this.addLog(`⚠️ ข้ามแต้ม "${redemption.rewardTitle}" ของ @${user.login} (ไม่ตรงกับ Whitelist: ${JSON.stringify(whitelist)})`);
+          broadcaster.broadcastToUser(broadcasterId, 'SKIPPED_REDEMPTION', {
+            rewardTitle: redemption.rewardTitle,
+            displayName: redemption.displayName,
+            whitelist,
+            timestamp: new Date().toISOString(),
+          });
+          return;
+        }
+
+        this.addLog(`🎉 รับแต้มสำเร็จ @${user.login}: ${redemption.displayName} แลก "${redemption.rewardTitle}"`);
+        const formatted = await sessionRepo.setLatestRedemption(broadcasterId, redemption);
+        broadcaster.broadcastRedemption(broadcasterId, formatted);
+      } catch (err) {
+        console.error('[Twitch Multi-User] Error handling redemption:', err);
+      }
     });
 
     // Handle Stream Online
-    twitchEventSub.on('stream_online', ({ broadcasterId }) => {
-      const user = userRepo.findUserById(broadcasterId);
-      if (!user) return;
+    twitchEventSub.on('stream_online', async ({ broadcasterId }) => {
+      try {
+        const user = await userRepo.findUserById(broadcasterId);
+        if (!user) return;
 
-      const current = sessionRepo.getSession(broadcasterId);
-      const recentRedeemAgeMs = current.latestRedemption
-        ? Date.now() - new Date(current.latestRedemption.redeemedAt || current.updatedAt).getTime()
-        : Infinity;
-      const hasRecentRedemption = current.latestRedemption && recentRedeemAgeMs < 10 * 60 * 1000;
+        const current = await sessionRepo.getSession(broadcasterId);
+        const recentRedeemAgeMs = current.latestRedemption
+          ? Date.now() - new Date(current.latestRedemption.redeemedAt || current.updatedAt).getTime()
+          : Infinity;
+        const hasRecentRedemption = current.latestRedemption && recentRedeemAgeMs < 10 * 60 * 1000;
 
-      this.addLog(`@${user.login} started streaming.${hasRecentRedemption ? ' Preserving recent 1st redemption.' : ' Resetting session.'}`);
-      const session = sessionRepo.startStream(broadcasterId);
-      if (!hasRecentRedemption) {
-        broadcaster.broadcastClear(broadcasterId, 'stream_started');
+        this.addLog(`@${user.login} started streaming.${hasRecentRedemption ? ' Preserving recent 1st redemption.' : ' Resetting session.'}`);
+        const session = await sessionRepo.startStream(broadcasterId);
+        if (!hasRecentRedemption) {
+          broadcaster.broadcastClear(broadcasterId, 'stream_started');
+        }
+        broadcaster.broadcastSessionState(broadcasterId, session);
+      } catch (err) {
+        console.error('[Twitch Multi-User] Error handling stream_online:', err);
       }
-      broadcaster.broadcastSessionState(broadcasterId, session);
     });
 
     // Handle Stream Offline
-    twitchEventSub.on('stream_offline', ({ broadcasterId }) => {
-      const user = userRepo.findUserById(broadcasterId);
-      if (!user) return;
+    twitchEventSub.on('stream_offline', async ({ broadcasterId }) => {
+      try {
+        const user = await userRepo.findUserById(broadcasterId);
+        if (!user) return;
 
-      this.addLog(`@${user.login} stopped streaming. Clearing overlay.`);
-      const session = sessionRepo.endStream(broadcasterId);
-      broadcaster.broadcastClear(broadcasterId, 'stream_stopped');
-      broadcaster.broadcastSessionState(broadcasterId, session);
+        this.addLog(`@${user.login} stopped streaming. Clearing overlay.`);
+        const session = await sessionRepo.endStream(broadcasterId);
+        broadcaster.broadcastClear(broadcasterId, 'stream_stopped');
+        broadcaster.broadcastSessionState(broadcasterId, session);
+      } catch (err) {
+        console.error('[Twitch Multi-User] Error handling stream_offline:', err);
+      }
     });
   }
 
@@ -100,7 +112,7 @@ export class TwitchMultiUserManager extends EventEmitter {
   }
 
   async subscribeAllUsers() {
-    const users = userRepo.getAllUsers();
+    const users = await userRepo.getAllUsers();
     for (const user of users) {
       await this.ensureUserSubscribed(user);
     }
@@ -120,7 +132,7 @@ export class TwitchMultiUserManager extends EventEmitter {
         user.access_token = refreshed.access_token;
         user.refresh_token = refreshed.refresh_token || user.refresh_token;
         user.token_expires_at = Date.now() + (refreshed.expires_in || 3600) * 1000;
-        userRepo.upsertUser(user);
+        await userRepo.upsertUser(user);
       }
 
       const callbackUrl = customCallbackUrl || config.twitch.webhookCallbackUrl;
@@ -147,7 +159,7 @@ export class TwitchMultiUserManager extends EventEmitter {
       throw new Error('Failed to retrieve user profile from Twitch.');
     }
 
-    const user = userRepo.upsertUser({
+    const user = await userRepo.upsertUser({
       id: profile.id,
       login: profile.login,
       displayName: profile.display_name,
@@ -173,7 +185,7 @@ export class TwitchMultiUserManager extends EventEmitter {
     await this.ensureUserSubscribed(user, detectedCallbackUrl);
 
     // Create web session token
-    const sessionToken = authRepo.createSession(user.id);
+    const sessionToken = await authRepo.createSession(user.id);
     return { user, sessionToken };
   }
 }

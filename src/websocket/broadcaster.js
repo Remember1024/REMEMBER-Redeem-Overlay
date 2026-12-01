@@ -11,7 +11,7 @@ export class MultiUserBroadcaster {
   init(server) {
     this.wss = new WebSocketServer({ server, path: '/ws' });
 
-    this.wss.on('connection', (ws, req) => {
+    this.wss.on('connection', async (ws, req) => {
       ws.isAlive = true;
 
       // Extract token from URL query: /ws?token=usr_xxx or cookie
@@ -22,16 +22,16 @@ export class MultiUserBroadcaster {
       let user = null;
 
       if (overlayToken) {
-        user = userRepo.findUserByOverlayToken(overlayToken);
+        user = await userRepo.findUserByOverlayToken(overlayToken);
       } else if (authSessionToken) {
-        user = authRepo.getUserBySessionToken(authSessionToken);
+        user = await authRepo.getUserBySessionToken(authSessionToken);
       } else {
         // Check cookie
         const cookieHeader = req.headers.cookie;
         if (cookieHeader) {
           const match = cookieHeader.match(/session_token=([a-zA-Z0-9_-]+)/);
           if (match) {
-            user = authRepo.getUserBySessionToken(match[1]);
+            user = await authRepo.getUserBySessionToken(match[1]);
           }
         }
       }
@@ -53,7 +53,7 @@ export class MultiUserBroadcaster {
       this.userClients.get(userId).add(ws);
 
       // Send initial state immediately
-      const session = sessionRepo.getSession(userId);
+      const session = await sessionRepo.getSession(userId);
       this.sendTo(ws, {
         type: 'INIT',
         data: {

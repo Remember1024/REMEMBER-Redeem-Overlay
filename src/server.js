@@ -50,27 +50,35 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true }));
 
 // Auth middleware
-const requireAuth = (req, res, next) => {
-  const token = req.cookies.session_token;
-  if (!token) {
-    return res.status(401).json({ error: 'Unauthorized: Please log in with Twitch' });
-  }
+const requireAuth = async (req, res, next) => {
+  try {
+    const token = req.cookies.session_token;
+    if (!token) {
+      return res.status(401).json({ error: 'Unauthorized: Please log in with Twitch' });
+    }
 
-  const user = authRepo.getUserBySessionToken(token);
-  if (!user) {
-    return res.status(401).json({ error: 'Session expired. Please log in again' });
-  }
+    const user = await authRepo.getUserBySessionToken(token);
+    if (!user) {
+      return res.status(401).json({ error: 'Session expired. Please log in again' });
+    }
 
-  req.user = user;
-  next();
+    req.user = user;
+    next();
+  } catch (err) {
+    next(err);
+  }
 };
 
-const optionalAuth = (req, res, next) => {
-  const token = req.cookies.session_token;
-  if (token) {
-    req.user = authRepo.getUserBySessionToken(token);
+const optionalAuth = async (req, res, next) => {
+  try {
+    const token = req.cookies.session_token;
+    if (token) {
+      req.user = await authRepo.getUserBySessionToken(token);
+    }
+    next();
+  } catch (err) {
+    next(err);
   }
-  next();
 };
 
 // Static files
@@ -94,13 +102,13 @@ app.get('/health', (req, res) => {
 });
 
 // Diagnostic endpoint to debug EventSub, active users, and recent redemptions
-app.get('/api/debug-status', optionalAuth, (req, res) => {
+app.get('/api/debug-status', optionalAuth, async (req, res) => {
   const isLoopback = req.socket.remoteAddress === '127.0.0.1' || req.socket.remoteAddress === '::1' || req.socket.remoteAddress === '::ffff:127.0.0.1';
   if (!isLoopback && !req.user && process.env.NODE_ENV === 'production') {
     return res.status(401).json({ error: 'Unauthorized: Debug status requires authentication in production' });
   }
 
-  const users = userRepo.getAllUsers().map(u => {
+  const users = (await userRepo.getAllUsers()).map(u => {
     const conn = twitchEventSub.userConnections?.get(u.id);
     return {
       id: u.id,
@@ -165,7 +173,7 @@ app.get('/auth/twitch/login', (req, res) => {
 });
 
 // Local Dev Mock Login (Quick test without Twitch credentials - disabled in production)
-app.get('/auth/dev-login', (req, res) => {
+app.get('/auth/dev-login', async (req, res) => {
   if (process.env.NODE_ENV === 'production') {
     return res.status(404).send('Dev login is disabled in production');
   }
@@ -176,7 +184,7 @@ app.get('/auth/dev-login', (req, res) => {
     return res.status(403).send('Dev login only allowed from localhost loopback interface');
   }
 
-  const devUser = userRepo.upsertUser({
+  const devUser = await userRepo.upsertUser({
     id: 'local_dev_user',
     login: 'streamer_dev',
     displayName: 'สตรีมเมอร์ (Dev Test)',
@@ -188,7 +196,7 @@ app.get('/auth/dev-login', (req, res) => {
 
   const isSecure = req.secure || req.get('x-forwarded-proto') === 'https' || process.env.NODE_ENV === 'production';
   const secureFlag = isSecure ? '; Secure' : '';
-  const sessionToken = authRepo.createSession(devUser.id);
+  const sessionToken = await authRepo.createSession(devUser.id);
   res.setHeader(
     'Set-Cookie',
     `session_token=${sessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}${secureFlag}`
@@ -233,9 +241,9 @@ app.get('/auth/twitch/callback', handleTwitchCallback);
 app.get('/api/auth/callback/twitch', handleTwitchCallback);
 
 // 3. Logout
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
   const token = req.cookies.session_token;
-  if (token) authRepo.deleteSession(token);
+  if (token) await authRepo.deleteSession(token);
 
   const isSecure = req.secure || req.get('x-forwarded-proto') === 'https' || process.env.NODE_ENV === 'production';
   const secureFlag = isSecure ? '; Secure' : '';
@@ -244,9 +252,9 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 // 4. Get Current User & Status
-app.get('/api/me', requireAuth, (req, res) => {
-  const user = userRepo.findUserById(req.user.id);
-  const session = sessionRepo.getSession(req.user.id);
+app.get('/api/me', requireAuth, async (req, res) => {
+  const user = await userRepo.findUserById(req.user.id);
+  const session = await sessionRepo.getSession(req.user.id);
 
   let whitelistWords = [];
   try {
@@ -300,7 +308,7 @@ app.get('/api/me', requireAuth, (req, res) => {
 });
 
 // 5. Update User Settings (Badge Text, Colors, Fonts, Sizes, Whitelist, Theme, Custom Cards)
-app.post('/api/settings', requireAuth, (req, res) => {
+app.post('/api/settings', requireAuth, async (req, res) => {
   const {
     badgeText,
     badgeColor,
@@ -351,7 +359,7 @@ app.post('/api/settings', requireAuth, (req, res) => {
     ? Math.min(1, Math.max(0, Number(soundVolume) || 0))
     : undefined;
 
-  const updated = userRepo.updateUserSettings(req.user.id, {
+  const updated = await userRepo.updateUserSettings(req.user.id, {
     badgeText,
     badgeColor,
     badgeBgColor,
@@ -429,15 +437,15 @@ app.post('/api/settings', requireAuth, (req, res) => {
 });
 
 // 6. Regenerate Overlay Token
-app.post('/api/regenerate-token', requireAuth, (req, res) => {
-  const newToken = userRepo.regenerateOverlayToken(req.user.id);
+app.post('/api/regenerate-token', requireAuth, async (req, res) => {
+  const newToken = await userRepo.regenerateOverlayToken(req.user.id);
   res.json({ success: true, overlayToken: newToken });
 });
 
 // 6.1 Fetch Streamer Custom Rewards from Twitch Helix API
 app.get('/api/twitch/custom-rewards', requireAuth, async (req, res) => {
   try {
-    const user = userRepo.findUserById(req.user.id);
+    const user = await userRepo.findUserById(req.user.id);
     if (!user || !user.access_token) {
       return res.status(401).json({ error: 'User token not available' });
     }
@@ -452,7 +460,7 @@ app.get('/api/twitch/custom-rewards', requireAuth, async (req, res) => {
         user.access_token = refreshed.access_token;
         user.refresh_token = refreshed.refresh_token || user.refresh_token;
         user.token_expires_at = Date.now() + (refreshed.expires_in || 3600) * 1000;
-        userRepo.upsertUser(user);
+        await userRepo.upsertUser(user);
       }
     } catch (tokenErr) {
       console.warn(`[Twitch Helix] Token validation warning for @${user.login}:`, tokenErr.message);
@@ -506,9 +514,9 @@ app.get('/api/twitch/custom-rewards', requireAuth, async (req, res) => {
 });
 
 // 7. Trigger Test Redemption
-app.post('/api/test-redemption', requireAuth, (req, res) => {
+app.post('/api/test-redemption', requireAuth, async (req, res) => {
   const { userName, displayName, rewardTitle } = req.body;
-  const user = userRepo.findUserById(req.user.id);
+  const user = await userRepo.findUserById(req.user.id);
 
   let whitelist = [];
   try {
@@ -529,28 +537,28 @@ app.post('/api/test-redemption', requireAuth, (req, res) => {
     isTest: true,
   };
 
-  const formatted = sessionRepo.setLatestRedemption(req.user.id, testData);
+  const formatted = await sessionRepo.setLatestRedemption(req.user.id, testData);
   broadcaster.broadcastRedemption(req.user.id, formatted);
 
   res.json({ success: true, redemption: formatted });
 });
 
 // 8. Reset Overlay Display
-app.post('/api/reset-overlay', requireAuth, (req, res) => {
-  sessionRepo.resetOverlay(req.user.id);
+app.post('/api/reset-overlay', requireAuth, async (req, res) => {
+  await sessionRepo.resetOverlay(req.user.id);
   broadcaster.broadcastClear(req.user.id, 'manual_reset');
   res.json({ success: true });
 });
 
 // 9. Public endpoint to verify overlay token & get initial data
-app.get('/api/overlay-data', (req, res) => {
+app.get('/api/overlay-data', async (req, res) => {
   const token = req.query.token;
   if (!token) return res.status(400).json({ error: 'Missing token' });
 
-  const user = userRepo.findUserByOverlayToken(token);
+  const user = await userRepo.findUserByOverlayToken(token);
   if (!user) return res.status(404).json({ error: 'Invalid overlay token' });
 
-  const session = sessionRepo.getSession(user.id);
+  const session = await sessionRepo.getSession(user.id);
   res.json({
     user: {
       displayName: user.display_name,

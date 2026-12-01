@@ -14,9 +14,6 @@ console.log('====================================================\n');
 let totalTests = 0;
 let passedTests = 0;
 
-// Reset test data
-db.exec('DELETE FROM auth_sessions; DELETE FROM user_sessions; DELETE FROM users;');
-
 function runTest(description, fn) {
   totalTests++;
   try {
@@ -42,10 +39,13 @@ async function runAsyncTest(description, fn) {
 }
 
 (async () => {
+  // Reset test data
+  await db.exec('DELETE FROM auth_sessions; DELETE FROM user_sessions; DELETE FROM users;');
+
   // Test 1: User creation & isolation
   let user1, user2;
-  runTest('Create two independent streamers with unique overlay tokens', () => {
-    user1 = userRepo.upsertUser({
+  await runAsyncTest('Create two independent streamers with unique overlay tokens', async () => {
+    user1 = await userRepo.upsertUser({
       id: 'streamer_101',
       login: 'streamer_one',
       displayName: 'สตรีมเมอร์ 1',
@@ -53,7 +53,7 @@ async function runAsyncTest(description, fn) {
       refreshToken: 'refresh_101',
     });
 
-    user2 = userRepo.upsertUser({
+    user2 = await userRepo.upsertUser({
       id: 'streamer_202',
       login: 'streamer_two',
       displayName: 'StreamerTwo',
@@ -70,8 +70,8 @@ async function runAsyncTest(description, fn) {
   });
 
   // Test 2: Custom Badge, Colors, Fonts, Sizes, Theme & Custom Card Properties per User
-  runTest('Update custom badge text, colors, font family, scale, theme, custom card properties, and whitelist for User 1 without affecting User 2', () => {
-    const updatedUser1 = userRepo.updateUserSettings(user1.id, {
+  await runAsyncTest('Update custom badge text, colors, font family, scale, theme, custom card properties, and whitelist for User 1 without affecting User 2', async () => {
+    const updatedUser1 = await userRepo.updateUserSettings(user1.id, {
       badgeText: '✨ ผู้เปิดพิธี',
       badgeColor: '#c084fc',
       badgeBgColor: 'rgba(192, 132, 252, 0.25)',
@@ -130,7 +130,7 @@ async function runAsyncTest(description, fn) {
     assert.deepStrictEqual(JSON.parse(updatedUser1.whitelist_words), ['รักแรกมันแยกยาก', 'แต้มพิเศษประจำวัน']);
 
     // Verify User 2 remains untouched
-    const freshUser2 = userRepo.findUserById(user2.id);
+    const freshUser2 = await userRepo.findUserById(user2.id);
     assert.strictEqual(freshUser2.badge_text, '👑 1ST REDEEMER');
     assert.strictEqual(freshUser2.font_family, 'Kanit');
     assert.strictEqual(Number(freshUser2.font_size_scale), 1.0);
@@ -153,15 +153,15 @@ async function runAsyncTest(description, fn) {
   });
 
   // Test 3: Session Stream Start & 1st Redeemer Order
-  runTest('Stream session tracks 1st redeemer and subsequent redeemers correctly', () => {
-    sessionRepo.startStream(user1.id);
-    const session1 = sessionRepo.getSession(user1.id);
+  await runAsyncTest('Stream session tracks 1st redeemer and subsequent redeemers correctly', async () => {
+    await sessionRepo.startStream(user1.id);
+    const session1 = await sessionRepo.getSession(user1.id);
     assert.strictEqual(session1.isStreaming, true);
     assert.strictEqual(session1.redemptionCount, 0);
     assert.strictEqual(session1.latestRedemption, null);
 
     // 1st redemption
-    const redeem1 = sessionRepo.setLatestRedemption(user1.id, {
+    const redeem1 = await sessionRepo.setLatestRedemption(user1.id, {
       id: 'r_01',
       userName: 'viewer1',
       displayName: 'ผู้ชมคนที่หนึ่ง',
@@ -171,7 +171,7 @@ async function runAsyncTest(description, fn) {
     assert.strictEqual(redeem1.order, 1);
 
     // 2nd redemption replaces 1st, always treated as 1st redeemer badge for the reward
-    const redeem2 = sessionRepo.setLatestRedemption(user1.id, {
+    const redeem2 = await sessionRepo.setLatestRedemption(user1.id, {
       id: 'r_02',
       userName: 'viewer2',
       displayName: 'Viewer Two',
@@ -180,44 +180,44 @@ async function runAsyncTest(description, fn) {
     assert.strictEqual(redeem2.isFirst, true);
     assert.strictEqual(redeem2.order, 2);
 
-    const currentSession = sessionRepo.getSession(user1.id);
+    const currentSession = await sessionRepo.getSession(user1.id);
     assert.strictEqual(currentSession.latestRedemption.id, 'r_02');
   });
 
   // Test 4: Stream End & Overlay Reset
-  runTest('Stopping stream cleans up active session, Reset Overlay clears display without ending stream', () => {
-    sessionRepo.resetOverlay(user1.id);
-    const afterReset = sessionRepo.getSession(user1.id);
+  await runAsyncTest('Stopping stream cleans up active session, Reset Overlay clears display without ending stream', async () => {
+    await sessionRepo.resetOverlay(user1.id);
+    const afterReset = await sessionRepo.getSession(user1.id);
     assert.strictEqual(afterReset.isStreaming, true, 'Stream remains active');
     assert.strictEqual(afterReset.latestRedemption, null, 'Display is cleared');
     assert.strictEqual(afterReset.redemptionCount, 0, 'Redemption count is reset to 0');
 
-    sessionRepo.endStream(user1.id);
-    const afterEnd = sessionRepo.getSession(user1.id);
+    await sessionRepo.endStream(user1.id);
+    const afterEnd = await sessionRepo.getSession(user1.id);
     assert.strictEqual(afterEnd.isStreaming, false, 'Stream is ended');
     assert.strictEqual(afterEnd.latestRedemption, null);
   });
 
   // Test 5: Regenerating Overlay Token
-  runTest('Regenerate overlay token assigns a new unique token', () => {
-    const oldToken = userRepo.findUserById(user1.id).overlay_token;
-    const newToken = userRepo.regenerateOverlayToken(user1.id);
+  await runAsyncTest('Regenerate overlay token assigns a new unique token', async () => {
+    const oldToken = (await userRepo.findUserById(user1.id)).overlay_token;
+    const newToken = await userRepo.regenerateOverlayToken(user1.id);
     assert.notStrictEqual(newToken, oldToken);
-    assert.strictEqual(userRepo.findUserByOverlayToken(newToken).id, user1.id);
-    assert.strictEqual(userRepo.findUserByOverlayToken(oldToken), undefined);
+    assert.strictEqual((await userRepo.findUserByOverlayToken(newToken)).id, user1.id);
+    assert.strictEqual(await userRepo.findUserByOverlayToken(oldToken), null);
   });
 
   // Test 6: Auth Session Token Creation & Retrieval
-  runTest('Auth session cookie token creates and retrieves valid user', () => {
-    const sessionToken = authRepo.createSession(user1.id);
+  await runAsyncTest('Auth session cookie token creates and retrieves valid user', async () => {
+    const sessionToken = await authRepo.createSession(user1.id);
     assert.ok(sessionToken && sessionToken.length >= 32);
 
-    const userFromSession = authRepo.getUserBySessionToken(sessionToken);
+    const userFromSession = await authRepo.getUserBySessionToken(sessionToken);
     assert.ok(userFromSession);
     assert.strictEqual(userFromSession.id, user1.id);
 
-    authRepo.deleteSession(sessionToken);
-    assert.strictEqual(authRepo.getUserBySessionToken(sessionToken), undefined);
+    await authRepo.deleteSession(sessionToken);
+    assert.strictEqual(await authRepo.getUserBySessionToken(sessionToken), null);
   });
 
   // Test 7: Multi-User WebSocket Isolation
@@ -230,8 +230,8 @@ async function runAsyncTest(description, fn) {
     await new Promise((r) => testServer.listen(0, '127.0.0.1', r));
     const port = testServer.address().port;
 
-    const freshUser1 = userRepo.findUserById(user1.id);
-    const freshUser2 = userRepo.findUserById(user2.id);
+    const freshUser1 = await userRepo.findUserById(user1.id);
+    const freshUser2 = await userRepo.findUserById(user2.id);
 
     const messagesUser1 = [];
     const messagesUser2 = [];
@@ -325,9 +325,9 @@ async function runAsyncTest(description, fn) {
   });
 
   // Test 9: Preserve 1st redemption when stream.online arrives slightly delayed
-  runTest('Preserve 1st redemption when stream starts shortly after viewer redeemed', () => {
-    sessionRepo.resetOverlay(user2.id);
-    const earlyRedeem = sessionRepo.setLatestRedemption(user2.id, {
+  await runAsyncTest('Preserve 1st redemption when stream starts shortly after viewer redeemed', async () => {
+    await sessionRepo.resetOverlay(user2.id);
+    const earlyRedeem = await sessionRepo.setLatestRedemption(user2.id, {
       id: 'early_01',
       userName: 'speedy_viewer',
       displayName: 'SpeedyViewer',
@@ -337,8 +337,8 @@ async function runAsyncTest(description, fn) {
     assert.strictEqual(earlyRedeem.isFirst, true);
 
     // Twitch delivers stream.online 1 minute later
-    sessionRepo.startStream(user2.id);
-    const sessionAfterStart = sessionRepo.getSession(user2.id);
+    await sessionRepo.startStream(user2.id);
+    const sessionAfterStart = await sessionRepo.getSession(user2.id);
     assert.strictEqual(sessionAfterStart.isStreaming, true);
     assert.ok(sessionAfterStart.latestRedemption, 'Recent redemption should not be wiped');
     assert.strictEqual(sessionAfterStart.latestRedemption.id, 'early_01');
